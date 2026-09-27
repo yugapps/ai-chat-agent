@@ -106,10 +106,18 @@ Run `supabase/migrations/0002_client_portal.sql` before using the portal with Su
 
 ## Going to production
 
-1. Create a Supabase project and run `supabase/migrations/0001_init.sql`.
+0. Set `DASHBOARD_PASSWORD`. Without it, `/` is public and anyone who finds the
+   URL can read every client's leads.
+1. Create a Supabase project and run `supabase/migrations/0001_init.sql`, then
+   `supabase/migrations/0002_client_portal.sql` for the client portal.
 2. Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to your Vercel environment variables.
 3. Verify the Resend domain, then set `RESEND_API_KEY`, `LEADS_FROM_EMAIL`, `LEADS_TO_EMAIL`.
 4. Set `NEXT_PUBLIC_APP_URL` to your production origin.
+4a. Create a free Upstash Redis database and set `UPSTASH_REDIS_REST_URL` and
+   `UPSTASH_REDIS_REST_TOKEN`. Vercel runs many short-lived instances, so the
+   in-memory rate limiters only throttle whichever one is warm and a caller can
+   simply retry until they land on a fresh one. Without this, `/api/chat` and the
+   portal sign-in can be hammered.
 5. Set `GIM_WIDGET_KEY` to a random string and append `&key=...` to every embed, so a scraped
    script tag cannot be used to burn your API budget from another site.
 6. Set `DASHBOARD_PASSWORD` before connecting a real client. Without it, anyone who can reach
@@ -131,6 +139,8 @@ one. Keep the knowledge base structured and short, and you are fine.
 
 - No `DASHBOARD_PASSWORD` set means the admin console at `/` is open to anyone who finds the
   URL. The gate is built and tested; it just needs the env var before you go live.
+- Rate limiting falls back to per-instance memory unless Upstash is configured. Fine locally,
+  weak on Vercel. Set it before launch.
 - The widget trusts the `client` value in the URL. The `GIM_WIDGET_KEY` and rate limiter blunt
   abuse but are not a hard boundary.
 - Lead status changes and client editing return `501` in demo mode by design; they need

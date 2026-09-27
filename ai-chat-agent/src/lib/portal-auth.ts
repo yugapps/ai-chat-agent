@@ -72,12 +72,49 @@ export async function portalCookieValue(client: ClientConfig): Promise<string> {
 /**
  * Rate limit failed portal sign-ins per client, so a stolen portal link cannot
  * be brute-forced from the outside.
+ *
+ * As with the chat rate limiter, an in-memory Map only throttles one instance
+ * on serverless, so Upstash is used when configured.
  */
 const attempts = new Map<string, { count: number; resetAt: number }>();
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 8;
 
-export function portalLoginAllowed(key: string): { ok: boolean; retryInMinutes: number } {
+const hasRedis = Boolean(
+  process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN,
+);
+
+type Decision = { ok: boolean; retryInMinutes: number };
+
+export async function portalLoginAllowed(key: string): Promise<Decision> {
+  if (hasRedis) {
+    try {
+      const url = process.env.UPSTASH_REDIS_REST_URL!;
+      const token = process.env.UPSTASH_REDIS_REST_TOKEN!;
+      const window = Math.ceil(WINDOW_MS / 1000);
+      const res = await fetch(`${url}/pipeline`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify([
+          ['INCR', `gim:login:${key}`],
+          ['EXPIRE', `gim:login:${key}`, window, 'NX'],
+        ]),
+      });
+      if (res.ok) {
+        const payload = (await res.json()) as { result?: unknown };
+        const count = Number(
+          Array.isArray(payload.result) ? payload.result[1] : payload.result,
+        );
+        if (!Number.isFinite(count) || count <= MAX_ATTEMPTS) {
+          return { ok: true, retryInMinutes: 0 };
+        }
+        return { ok: false, retryInMinutes: window / 60 };
+      }
+    } catch (err) {
+      console.error('[portal-auth] redis failed, falling back to memory', err);
+    }
+  }
+
   const now = Date.now();
   const entry = attempts.get(key);
   if (!entry || now > entry.resetAt) {
@@ -91,6 +128,18 @@ export function portalLoginAllowed(key: string): { ok: boolean; retryInMinutes: 
   return { ok: true, retryInMinutes: 0 };
 }
 
-export function clearPortalAttempts(key: string) {
+export async function clearPortalAttempts(key: string) {
+  if (hasRedis) {
+    try {
+      const url = process.env.UPSTASH_REDIS_REST_URL!;
+      const token = process.env.UPSTASH_REDIS_REST_TOKEN!;
+      await fetch(`${url}/del/gim:login:${key}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return;
+    } catch {
+      /* fall through to the in-memory clear */
+    }
+  }
   attempts.delete(key);
 }

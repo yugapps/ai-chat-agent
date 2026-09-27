@@ -63,7 +63,7 @@ export async function POST(request: Request) {
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
     request.headers.get('x-real-ip') ||
     'unknown';
-  const limit = rateLimit(clientKey(ip, clientId));
+  const limit = await rateLimit(clientKey(ip, clientId));
   if (!limit.ok) {
     return NextResponse.json(
       { error: 'Too many messages. Please try again shortly.' },

@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
   }
 
   const rateKey = `login:${clientId}`;
-  const allowed = portalLoginAllowed(rateKey);
+  const allowed = await portalLoginAllowed(rateKey);
   if (!allowed.ok) {
     return NextResponse.json(
       { error: `Too many attempts. Try again in ${allowed.retryInMinutes} minutes.` },
@@ -45,7 +45,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'That password did not match.' }, { status: 401 });
   }
 
-  clearPortalAttempts(rateKey);
+  clearPortalAttempts(rateKey).catch(() => {
+    /* a stale counter is not worth failing a valid sign-in over */
+  });
 
   const response = NextResponse.json({ ok: true, clientId });
   response.cookies.set(portalCookieName(), await portalCookieValue(client!), {
