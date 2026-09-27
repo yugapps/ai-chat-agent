@@ -15,7 +15,24 @@ export default function PortalAccess({ clientId, clientName, enabled, appUrl }: 
   });
   const [password, setPassword] = useState('');
   const [active, setActive] = useState(enabled);
+  const [copied, setCopied] = useState<'password' | 'link' | null>(null);
   const portalUrl = `${appUrl}/c/${clientId}`;
+
+  const copy = (text: string, which: 'password' | 'link') => {
+    // Clipboard access can be denied by the browser, and an unhandled
+    // rejection here would look like the whole panel had broken. The password
+    // is still on screen and selectable either way.
+    navigator.clipboard
+      ?.writeText(text)
+      .then(() => {
+        setCopied(which);
+        window.setTimeout(() => setCopied(null), 2000);
+      })
+      .catch(() => {
+        setCopied(null);
+        setState({ kind: 'error', message: 'Copy was blocked. Select the text and copy it manually.' });
+      });
+  };
 
   const call = async (action: 'grant' | 'revoke') => {
     setState({ kind: 'busy' });
@@ -34,8 +51,8 @@ export default function PortalAccess({ clientId, clientName, enabled, appUrl }: 
         setPassword(data.password);
         setActive(true);
         setState({ kind: 'idle' });
-      } else {
-        setPassword('');
+        copy(data.password, 'password');
+      } else {        setPassword('');
         setActive(false);
         setState({ kind: 'idle' });
       }
@@ -61,26 +78,38 @@ export default function PortalAccess({ clientId, clientName, enabled, appUrl }: 
 
         <div className="snippet-row">
           <code className="snippet">{portalUrl}</code>
-          <button
-            className="btn"
-            type="button"
-            onClick={() =>
-              navigator.clipboard?.writeText(portalUrl).then(() =>
-                setState({ kind: 'idle', message: 'Portal link copied.' }),
-              )
-            }
-          >
-            Copy link
+          <button className="btn" type="button" onClick={() => copy(portalUrl, 'link')}>
+            {copied === 'link' ? 'Copied' : 'Copy link'}
           </button>
         </div>
 
-        {password && (
-          <div className="callout callout-success" style={{ marginTop: '1rem' }}>
-            <strong>Password for {clientName}: {password}</strong>
-            This is shown once and is not stored in plain text. Send it to them now and save it
-            in your own password manager. If you lose it, generate a new one, which instantly
-            signs out any existing sessions.
+        {password ? (
+          <div className="callout callout-success portal-issued" style={{ marginTop: '1rem' }}>
+            <strong>Send these two things to {clientName}</strong>
+            <div className="issued-row">
+              <span className="issued-label">Portal link</span>
+              <code>{portalUrl}</code>
+            </div>
+            <div className="issued-row">
+              <span className="issued-label">Password</span>
+              <code className="issued-password">{password}</code>
+              <button className="btn" type="button" onClick={() => copy(password, 'password')}>
+                {copied === 'password' ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+            <p className="issued-note">
+              Copied to your clipboard automatically. This is the only time the password is shown,
+              because only a hash is stored. If you lose it, press the button below to issue a new
+              one, which also signs the client out everywhere.
+            </p>
           </div>
+        ) : (
+          active && (
+            <p className="field-hint" style={{ marginTop: '1rem' }}>
+              A password has already been issued for {clientName}, but it is not shown again. If you
+              did not save it, press <strong>Generate a new password</strong> to issue a fresh one.
+            </p>
+          )
         )}
 
         {state.message && !password && (

@@ -568,6 +568,57 @@ details.transcript summary {
   border-right: 0;
 }
 
+.portal-issued {
+  border-width: 1px;
+}
+
+.portal-issued > strong {
+  display: block;
+  margin-bottom: 0.7rem;
+  font-size: 0.9rem;
+}
+
+.issued-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+}
+
+.issued-row code {
+  flex: 1;
+  min-width: 0;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.3rem;
+  background: oklch(0.22 0.035 155 / 0.07);
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+
+.issued-row .issued-password {
+  background: var(--ink);
+  color: var(--lime);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.issued-label {
+  flex: 0 0 5.5rem;
+  color: var(--ink-faint);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.issued-note {
+  margin-top: 0.7rem;
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
 /* Console login */
 .login-page {
   display: grid;
