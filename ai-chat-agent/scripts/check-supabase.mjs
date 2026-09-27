@@ -8,7 +8,7 @@
  * .env.local. Exits non-zero on the first hard failure so it can gate a deploy.
  */
 
-import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 function loadEnv() {
@@ -18,8 +18,8 @@ function loadEnv() {
       const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
       if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].trim();
     }
-  } catch {
-    /* .env.local is optional here */
+  } catch (err) {
+    console.warn(`  note: could not read .env.local (${err.message})`);
   }
 }
 
