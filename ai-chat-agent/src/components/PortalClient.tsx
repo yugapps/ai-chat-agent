@@ -21,12 +21,62 @@ type Props = {
   leads?: Lead[];
   knowledge?: Knowledge;
   appUrl?: string;
+  justSent?: boolean;
+  linkExpired?: boolean;
+  emailKnown?: boolean;
 };
 
-export default function PortalClient({ clientId, clientName, locked, leads = [], knowledge, appUrl }: Props) {
+export default function PortalClient({
+  clientId,
+  clientName,
+  locked,
+  leads = [],
+  knowledge,
+  appUrl,
+  justSent = false,
+  linkExpired = false,
+  emailKnown = false,
+}: Props) {
+  const [mode, setMode] = useState<'email' | 'password'>('email');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(linkExpired ? 'That sign-in link has expired. Ask for a new one.' : '');
+  const [notice, setNotice] = useState(justSent ? 'Check your inbox. The link works once and expires in 15 minutes.' : '');
   const [busy, setBusy] = useState(false);
+
+  const requestLink = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await fetch('/api/portal/magic-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clientId, email }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? 'Could not send the link. Try again.');
+        return;
+      }
+      // In local development there is no mail provider, so the link comes back
+      // directly and we show it rather than pretending an email was sent.
+      if (data.devLink) {
+        setNotice(`Email is not configured yet. Open your link: ${data.devLink}`);
+        return;
+      }
+      setNotice(
+        data.emailConfigured
+          ? 'If that address is on file, a sign-in link is on its way. Check spam too.'
+          : 'Email delivery is not set up yet. Ask the person who built your site for a password.',
+      );
+    } catch {
+      setError('Could not reach the server. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const signIn = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -54,7 +104,7 @@ export default function PortalClient({ clientId, clientName, locked, leads = [],
   if (locked) {
     return (
       <main className="portal-page">
-        <form className="portal-card" onSubmit={signIn}>
+        <div className="portal-card">
           <div className="brand" style={{ marginBottom: '1.2rem' }}>
             <span className="brand-mark" aria-hidden="true">
               GI
@@ -64,32 +114,91 @@ export default function PortalClient({ clientId, clientName, locked, leads = [],
             </span>
           </div>
           <h1>{clientName}</h1>
-          <p className="portal-lede">Sign in to see the leads your website assistant has captured.</p>
+          <p className="portal-lede">
+            {mode === 'email'
+              ? 'Enter your email and we will send you a sign-in link. No password to remember.'
+              : 'Sign in with your password.'}
+          </p>
+
           {error && (
             <p className="login-error" role="alert">
               {error}
             </p>
           )}
-          <div className="field">
-            <label className="sr-only" htmlFor="pw">
-              Your password
-            </label>
-            <input
-              id="pw"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Your password"
-              autoComplete="current-password"
-              required
-              autoFocus
-            />
-          </div>
-          <button className="btn btn-primary btn-lg" type="submit" disabled={busy} style={{ width: '100%' }}>
-            {busy ? 'Checking...' : 'Sign in'}
-          </button>
-          <p className="portal-foot">Lost your password? Ask the person who built your website.</p>
-        </form>
+          {notice && (
+            <p className="callout callout-success" role="status" style={{ marginBottom: '1rem' }}>
+              {notice}
+            </p>
+          )}
+
+          {mode === 'email' ? (
+            <form onSubmit={requestLink}>
+              <div className="field">
+                <label className="sr-only" htmlFor="email">
+                  Your email address
+                </label>
+                <input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@yourbusiness.com"
+                  autoComplete="email"
+                  required
+                  autoFocus
+                />
+              </div>
+              <button
+                className="btn btn-primary btn-lg"
+                type="submit"
+                disabled={busy}
+                style={{ width: '100%', marginTop: '0.7rem' }}
+              >
+                {busy ? 'Sending...' : 'Email me a sign-in link'}
+              </button>
+              <p className="portal-foot">
+                {emailKnown ? (
+                  <button className="link-btn" type="button" onClick={() => setMode('password')}>
+                    Use a password instead
+                  </button>
+                ) : (
+                  'No email is on file for this account. Ask the person who built your site for a password.'
+                )}
+              </p>
+            </form>
+          ) : (
+            <form onSubmit={signIn}>
+              <div className="field">
+                <label className="sr-only" htmlFor="pw">
+                  Your password
+                </label>
+                <input
+                  id="pw"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Your password"
+                  autoComplete="current-password"
+                  required
+                  autoFocus
+                />
+              </div>
+              <button
+                className="btn btn-primary btn-lg"
+                type="submit"
+                disabled={busy}
+                style={{ width: '100%', marginTop: '0.7rem' }}
+              >
+                {busy ? 'Checking...' : 'Sign in'}
+              </button>
+              <p className="portal-foot">
+                <button className="link-btn" type="button" onClick={() => { setMode('email'); setError(''); }}>
+                  Email me a link instead
+                </button>
+              </p>
+            </form>
+          )}
+        </div>
       </main>
     );
   }

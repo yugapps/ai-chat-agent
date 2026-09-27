@@ -79,22 +79,30 @@ async function main() {
   pass('leads table exists');
 
   // 3. Portal columns, which live in the second migration
-  const probe = clients?.[0];
-  const { data: portalCols, error: portalError } = await db
-    .from('clients')
-    .select('portal_hash, portal_enabled')
-    .limit(1);
+  const { error: portalError } = await db.from('clients').select('portal_hash, portal_enabled').limit(1);
   if (portalError) {
     fail('Portal columns', `${portalError.message}\n        Run supabase/migrations/0002_client_portal.sql`);
     process.exit(1);
   }
   pass('Portal columns exist', 'from migration 0002');
 
-  // 4. Seed data present
-  if (!probe) {
+  // 4. Magic-link tokens, from the third migration. A head query on a missing
+  // table does not raise, so probe a real column instead of trusting the count.
+  const { error: tokenError } = await db.from('portal_tokens').select('id, expires_at').limit(1);
+  if (tokenError) {
+    fail(
+      'portal_tokens table',
+      `${tokenError.message}\n        Run supabase/migrations/0003_magic_link.sql, or paste STEP3-MAGIC.sql`,
+    );
+    process.exit(1);
+  }
+  pass('portal_tokens table exists', 'from migration 0003');
+
+  // 5. Seed data present
+  if (!clients?.[0]) {
     warn('Seed client', 'The clients table is empty. Create your first client from the dashboard.');
   } else {
-    pass('Seed client present', probe.id);
+    pass('Seed client present', clients[0].id);
   }
 
   // 5. Write path, using a throwaway row that is always cleaned up

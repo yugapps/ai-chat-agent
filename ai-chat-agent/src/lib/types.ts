@@ -80,14 +80,28 @@ export type ClientPatch = Partial<ClientInput> & {
   portalEnabled?: boolean;
 };
 
+export type PortalToken = {
+  /** SHA-256 of the emailed link token. The raw token is never stored. */
+  id: string;
+  clientId: string;
+  email: string;
+  expiresAt: string;
+  usedAt?: string;
+  createdAt: string;
+};
+
 export type Store = {
   mode: 'supabase' | 'demo';
   getClients(): Promise<ClientConfig[]>;
   getClient(id: string): Promise<ClientConfig | null>;
+  getClientByEmail(email: string): Promise<ClientConfig | null>;
   createClient(input: ClientInput): Promise<ClientConfig>;
   updateClient(patch: ClientPatch): Promise<ClientConfig | null>;
   setPortalAccess(id: string, hash: string | null, enabled: boolean): Promise<ClientConfig | null>;
   saveLead(lead: Lead): Promise<void>;
   getLeads(clientId?: string): Promise<Lead[]>;
   setClientActive(id: string, active: boolean): Promise<ClientConfig | null>;
+  savePortalToken(token: PortalToken): Promise<void>;
+  consumePortalToken(id: string): Promise<PortalToken | null>;
+  countPortalTokens(clientId: string): Promise<number>;
 };

@@ -3,11 +3,12 @@ import path from 'node:path';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { DEMO_CLIENT } from './demo-clients';
 import { uniqueSlug } from './slug';
-import type { ClientConfig, ClientInput, ClientPatch, Lead, Store } from './types';
+import type { ClientConfig, ClientInput, ClientPatch, Lead, PortalToken, Store } from './types';
 
 const DATA_DIR = path.join(process.cwd(), '.data');
 const LEADS_FILE = path.join(DATA_DIR, 'leads.json');
 const CLIENTS_FILE = path.join(DATA_DIR, 'clients.json');
+const TOKENS_FILE = path.join(DATA_DIR, 'portal-tokens.json');
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -52,6 +53,8 @@ async function writeJson<T>(file: string, value: T): Promise<void> {
 
 const readLeadsFile = () => readJson<Lead[]>(LEADS_FILE, []);
 const writeLeadsFile = (leads: Lead[]) => writeJson(LEADS_FILE, leads);
+const readTokensFile = () => readJson<PortalToken[]>(TOKENS_FILE, []);
+const writeTokensFile = (tokens: PortalToken[]) => writeJson(TOKENS_FILE, tokens);
 
 // Until a real client is created, demo mode shows the bundled sample business.
 // Once anything is saved, the file becomes the source of truth.
@@ -66,6 +69,12 @@ async function saveDemoClients(clients: ClientConfig[]): Promise<void> {
   await writeJson(CLIENTS_FILE, clients);
 }
 
+/** Drops expired or already-used tokens so the store cannot grow forever. */
+function pruneTokens(tokens: PortalToken[]): PortalToken[] {
+  const now = Date.now();
+  return tokens.filter((t) => !t.usedAt && new Date(t.expiresAt).getTime() > now);
+}
+
 const demoStore: Store = {
   mode: 'demo',
   async getClients() {
@@ -74,6 +83,11 @@ const demoStore: Store = {
   async getClient(id) {
     const clients = await allDemoClients();
     return clients.find((c) => c.id === id) ?? null;
+  },
+  async getClientByEmail(email) {
+    const needle = email.trim().toLowerCase();
+    const clients = await allDemoClients();
+    return clients.find((c) => c.email.trim().toLowerCase() === needle) ?? null;
   },
   async createClient(input) {
     const clients = await allDemoClients();
@@ -113,6 +127,22 @@ const demoStore: Store = {
   async setClientActive(id, active) {
     return this.updateClient({ id, active });
   },
+  async savePortalToken(token) {
+    const tokens = pruneTokens(await readTokensFile());
+    await writeTokensFile([token, ...tokens].slice(0, 50));
+  },
+  async consumePortalToken(id) {
+    const tokens = pruneTokens(await readTokensFile());
+    const match = tokens.find((t) => t.id === id);
+    if (!match) return null;
+    match.usedAt = new Date().toISOString();
+    await writeTokensFile(tokens);
+    return match;
+  },
+  async countPortalTokens(clientId) {
+    const tokens = pruneTokens(await readTokensFile());
+    return tokens.filter((t) => t.clientId === clientId).length;
+  },
 };
 
 const supabaseStore: Store = {
@@ -127,6 +157,15 @@ const supabaseStore: Store = {
   },
   async getClient(id) {
     const { data, error } = await db().from('clients').select('*').eq('id', id).maybeSingle();
+    if (error) throw error;
+    return data ? rowToClient(data) : null;
+  },
+  async getClientByEmail(email) {
+    const { data, error } = await db()
+      .from('clients')
+      .select('*')
+      .ilike('email', email.trim())
+      .maybeSingle();
     if (error) throw error;
     return data ? rowToClient(data) : null;
   },
@@ -196,6 +235,58 @@ const supabaseStore: Store = {
     const { data, error } = await db().from('clients').update({ active }).eq('id', id).select().maybeSingle();
     if (error) throw error;
     return data ? rowToClient(data) : null;
+  },
+  async savePortalToken(token) {
+    const { error } = await db().from('portal_tokens').insert({
+      id: token.id,
+      client_id: token.clientId,
+      email: token.email,
+      expires_at: token.expiresAt,
+      created_at: token.createdAt,
+    });
+    if (error) throw error;
+    // Opportunistic cleanup; a stale row is harmless but the table should not
+    // grow without bound.
+    db()
+      .from('portal_tokens')
+      .delete()
+      .lt('expires_at', new Date().toISOString())
+      .then(
+        () => undefined,
+        () => undefined,
+      );
+  },
+  async consumePortalToken(id) {
+    // consume is a single atomic update, so a link cannot be used twice even if
+    // two clicks land at the same moment.
+    const { data, error } = await db()
+      .from('portal_tokens')
+      .update({ used_at: new Date().toISOString() })
+      .eq('id', id)
+      .is('used_at', null)
+      .gt('expires_at', new Date().toISOString())
+      .select()
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    return {
+      id: String(data.id),
+      clientId: String(data.client_id),
+      email: String(data.email),
+      expiresAt: String(data.expires_at),
+      usedAt: data.used_at ? String(data.used_at) : undefined,
+      createdAt: String(data.created_at),
+    };
+  },
+  async countPortalTokens(clientId) {
+    const { count, error } = await db()
+      .from('portal_tokens')
+      .select('id', { count: 'exact', head: true })
+      .eq('client_id', clientId)
+      .is('used_at', null)
+      .gt('expires_at', new Date().toISOString());
+    if (error) throw error;
+    return count ?? 0;
   },
 };
 

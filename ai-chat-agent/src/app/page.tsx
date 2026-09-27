@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { headers } from 'next/headers';
 import InstallPanel from '@/components/InstallPanel';
 import PortalAccess from '@/components/PortalAccess';
 import TimeAgo from '@/components/TimeAgo';
@@ -6,6 +7,31 @@ import { getStore } from '@/lib/store';
 import type { ClientConfig, Lead } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
+
+/**
+ * Works out the public origin of this request.
+ *
+ * Deriving it from the request beats reading NEXT_PUBLIC_APP_URL, because
+ * NEXT_PUBLIC_ values are inlined at build time: a wrong or missing value
+ * silently hands clients a localhost install line, and every domain change
+ * needs a rebuild. The request is always correct.
+ */
+async function resolveAppUrl(): Promise<string> {
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (configured) return configured.replace(/\/$/, '');
+
+  try {
+    const h = await headers();
+    const host = h.get('x-forwarded-host') ?? h.get('host');
+    if (host) {
+      const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https');
+      return `${proto}://${host}`;
+    }
+  } catch {
+    /* headers unavailable, fall through */
+  }
+  return 'http://localhost:3000';
+}
 
 export default async function DashboardPage({
   searchParams,
@@ -17,6 +43,7 @@ export default async function DashboardPage({
   const clients = await store.getClients();
   const activeClient = clients.find((c) => c.id === selected) ?? clients[0] ?? null;
   const leads = activeClient ? await store.getLeads(activeClient.id) : [];
+  const appUrl = await resolveAppUrl();
 
   return (
     <div className="shell">
@@ -103,10 +130,10 @@ export default async function DashboardPage({
               clientId={activeClient.id}
               clientName={activeClient.name}
               enabled={Boolean(activeClient.portalEnabled)}
-              appUrl={process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}
+              appUrl={appUrl}
             />
             <InstallPanel
-              appUrl={process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}
+              appUrl={appUrl}
               clientId={activeClient.id}
               clientName={activeClient.name}
               widgetKey={process.env.GIM_WIDGET_KEY}
