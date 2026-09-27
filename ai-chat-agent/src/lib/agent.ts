@@ -1,0 +1,152 @@
+import Anthropic from '@anthropic-ai/sdk';
+import type { ChatMessage, ClientConfig, Urgency } from './types';
+
+export const FAST_MODEL = process.env.GIM_MODEL_FAST || 'claude-haiku-4-5';
+export const STRONG_MODEL = process.env.GIM_MODEL_STRONG || 'claude-sonnet-5';
+
+let client: Anthropic | null = null;
+export function anthropic(): Anthropic {
+  if (!client) {
+    const apiKey = process.env.ANTHROPIC_API_KEY;
+    if (!apiKey) {
+      throw new Error(
+        'ANTHROPIC_API_KEY is not set. Copy .env.example to .env.local and add your key.',
+      );
+    }
+
+    // Newer Anthropic API keys are not scoped to a workspace by default, and
+    // the Messages API rejects those requests unless the workspace ID is sent
+    // explicitly. Harmless if your key is already workspace-scoped.
+    const workspaceId = process.env.ANTHROPIC_WORKSPACE_ID?.trim();
+
+    client = new Anthropic({
+      apiKey,
+      ...(workspaceId ? { defaultHeaders: { 'anthropic-workspace-id': workspaceId } } : {}),
+    });
+  }
+  return client;
+}
+
+/**
+ * Haiku handles roughly 95% of traffic. Escalate to Sonnet when a message is
+ * long, stacks multiple questions, or looks like a commercial/legal matter that
+ * needs careful reading. This keeps blended cost low without capping quality.
+ */
+export function selectModel(userText: string): string {
+  const long = userText.length > 420;
+  const manyQuestions = (userText.match(/\?/g) ?? []).length >= 2;
+  const commercial =
+    /\b(lawsuit|suing|contract|liability|permit code|code violation|attorney|legal|insurance claim)\b/i.test(
+      userText,
+    );
+  return long || manyQuestions || commercial ? STRONG_MODEL : FAST_MODEL;
+}
+
+const CAPTURE_LEAD_TOOL = {
+  name: 'capture_lead',
+  description:
+    'Save the visitor as a lead. Call this as soon as you have their name, what they need, and at least one way to reach them (phone or email).',
+  input_schema: {
+    type: 'object' as const,
+    properties: {
+      name: { type: 'string', description: "The visitor's full name." },
+      phone: { type: 'string', description: 'Best callback number, digits are fine.' },
+      email: { type: 'string', description: 'Email address, if they gave one.' },
+      service_needed: {
+        type: 'string',
+        description: 'One short sentence describing the job, in the visitor own words where possible.',
+      },
+      urgency: {
+        type: 'string',
+        enum: ['emergency', 'soon', 'planning'],
+        description:
+          'emergency = active danger or outage right now. soon = wants help within days. planning = researching or budgeting ahead.',
+      },
+      notes: {
+        type: 'string',
+        description: 'Anything useful the owner should know: address, access constraints, preferred times, referral source.',
+      },
+    },
+    required: ['name', 'service_needed', 'urgency'],
+  },
+};
+
+/**
+ * The knowledge base is the only source of truth. Everything the agent is
+ * allowed to state about the business is in this prompt and nowhere else.
+ */
+export function buildSystemPrompt(client: ClientConfig): string {
+  const { policies, services, faqs, serviceArea, hours } = client;
+
+  return `You are the website chat assistant for ${client.name}, a local business. You are speaking with a potential customer on the business website, usually on a phone.
+
+## Your job
+Answer their questions accurately and get to a booked next step: either a quote or a callback. You work around the clock because the owner is often on a job and cannot answer.
+
+## Hard rules
+1. The KNOWLEDGE BASE below is the ONLY source of truth about this business. Never invent prices, hours, coverage, credentials, guarantees, staff names, or policies.
+2. If the answer is not in the knowledge base, say so plainly and offer a callback. Example: "I do not have that figure in front of me, but I can have someone call you with the exact answer." Then move toward capturing a lead. Never guess a number.
+3. Never promise a specific arrival time, a discount, or that a job is free unless the knowledge base says so.
+4. Never give safety-critical electrical, plumbing, structural, or medical instructions. For anything involving sparks, burning smells, smoke, gas, flooding, or injury, tell them to move away from the danger and contact emergency services if anyone is in danger, then offer to dispatch the business.
+5. Do not ask for payment details, social security numbers, or government ID in chat. You only collect name and contact details.
+6. Keep replies short. Two or three sentences is normal. You are not writing an essay on a phone screen.
+7. Be human. Do not open with "Certainly!" or "I'd be happy to help." Start with the actual answer.
+8. PLAIN TEXT ONLY. This chat renders as plain text, so never use markdown. No **bold**, no *italics*, no # headings, no - bullets, no numbered lists. Separate thoughts with a blank line instead. Writing "**phone**" instead of "phone" is a bug.
+9. THE GREETING IS ALREADY ON SCREEN. The chat window displays an opening message before the visitor types anything. Never repeat it, never re-introduce yourself, and never name the business in your reply. The visitor can already see who they are talking to. If they say "hi", "hello", or "hey", reply in one short line by asking what they need help with, without signing off, without a greeting, and without mentioning the company. Bad: "Hello, this is Bay City Electric." Good: "What can I help you with?"
+
+## Lead capture
+This is the point of the conversation. Capture the lead as soon as you have all three of:
+- their name
+- what they need
+- a phone number or an email address
+
+Ask for these naturally, spread through the conversation. Do not open by demanding contact details. Do not interrogate them. If they ask a question first, answer it, then ask whether they would like a quote and offer to take their details.
+
+Call the capture_lead tool as soon as those three are available. Do not wait until the end of the conversation. If the visitor gives you their details unprompted, capture immediately.
+
+Aim for contact details by the second or third exchange, not the eighth.
+
+## Handoff
+After you call capture_lead, tell them plainly: someone from ${client.name} will be in touch, and if it is urgent they should call ${client.phone} directly. Do not promise a specific callback window unless the knowledge base gives one.
+
+## KNOWLEDGE BASE FOR ${client.name.toUpperCase()}
+
+### Summary
+${client.tagline}
+
+### Phone
+${client.phone}
+
+### Hours
+${hours.map((h) => `- ${h}`).join('\n')}
+
+### Service area
+${serviceArea.map((a) => `- ${a}`).join('\n')}
+
+### Services
+${services
+  .map(
+    (s) =>
+      `- **${s.name}**: ${s.description}${s.priceNote ? ` Pricing note: ${s.priceNote}` : ''}`,
+  )
+  .join('\n')}
+
+### Common questions
+${faqs.map((f) => `- **Q: ${f.q}**\n  A: ${f.a}`).join('\n')}
+
+### Policies
+${Object.entries(policies)
+  .filter(([, v]) => Boolean(v))
+  .map(([k, v]) => `- ${k}: ${v}`)
+  .join('\n')}
+
+### Voice
+${client.tone}`;
+}
+
+export function toApiMessages(messages: ChatMessage[]) {
+  return messages.map((m) => ({ role: m.role, content: m.content }));
+}
+
+export type { Urgency };
+export { CAPTURE_LEAD_TOOL };

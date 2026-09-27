@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Client site preview</title>
+    <style>
+      /* Deliberately generic client-site styling, to prove the widget is isolated. */
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Arial, Helvetica, sans-serif;
+        color: #222;
+        background: #f4f4f4;
+      }
+      header {
+        padding: 20px 32px;
+        background: #2b3a42;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      header h1 { margin: 0; font-size: 22px; }
+      nav a { color: #cfe3ea; margin-left: 20px; font-size: 14px; }
+      .hero { padding: 72px 32px; background: #fff; text-align: center; }
+      .hero h2 { margin: 0 0 12px; font-size: 38px; }
+      .hero p { margin: 0; color: #666; }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+        padding: 48px 32px;
+        max-width: 1000px;
+        margin: 0 auto;
+      }
+      .card { padding: 22px; background: #fff; border: 1px solid #ddd; border-radius: 6px; }
+      .card h3 { margin: 0 0 8px; font-size: 17px; }
+      .card p { margin: 0; color: #666; font-size: 14px; }
+      footer { padding: 28px 32px; background: #2b3a42; color: #9fb4bd; font-size: 13px; text-align: center; }
+      .demo-banner {
+        padding: 10px 32px;
+        background: #fff4d6;
+        color: #6b5313;
+        font-size: 13px;
+        text-align: center;
+        border-bottom: 1px solid #ecdcb0;
+      }
+      .area-list { padding: 0 32px 48px; max-width: 1000px; margin: 0 auto; color: #666; font-size: 14px; }
+      .area-list h3 { color: #222; }
+      .area-list li { margin-bottom: 4px; }
+    </style>
+  </head>
+  <body>
+    <div class="demo-banner" id="banner">
+      Stand-in page used to preview an agent. The chat button bottom-right is the deliverable.
+    </div>
+
+    <header>
+      <h1 id="site-name">Loading…</h1>
+      <nav>
+        <a href="#services">Services</a>
+        <a href="#area">Coverage</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <h2 id="site-tagline">Loading…</h2>
+      <p id="site-hint">Ask the assistant a question using the chat button.</p>
+    </section>
+
+    <section class="grid" id="services"></section>
+
+    <section class="area-list" id="area">
+      <h3>Areas we cover</h3>
+      <ul id="areas"></ul>
+    </section>
+
+    <footer id="site-footer"></footer>
+
+    <script>
+      // The whole client-side integration is the three lines at the bottom.
+      (function () {
+        var client = new URLSearchParams(location.search).get('client') || 'northline-electric';
+
+        fetch('/api/clients')
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            var match = (data.clients || []).filter(function (c) { return c.id === client; })[0];
+            if (!match) {
+              document.getElementById('site-name').textContent = 'Client not found';
+              document.getElementById('site-tagline').textContent = 'No client with id "' + client + '"';
+              return;
+            }
+            render(match);
+          })
+          .catch(function () {
+            document.getElementById('site-name').textContent = 'Preview unavailable';
+          });
+
+        function render(c) {
+          document.title = c.name + ' - preview';
+          document.getElementById('site-name').textContent = c.name;
+          document.getElementById('site-tagline').textContent = c.tagline || 'How can we help?';
+          document.getElementById('site-hint').textContent = c.phone
+            ? 'Call ' + c.phone + ' or ask the assistant below.'
+            : 'Ask the assistant a question using the chat button.';
+
+          var services = document.getElementById('services');
+          if (c.services && c.services.length) {
+            services.innerHTML = c.services
+              .map(function (s) {
+                return (
+                  '<div class="card"><h3></h3><p></p></div>'
+                );
+              })
+              .join('');
+            var cards = services.querySelectorAll('.card');
+            c.services.forEach(function (s, i) {
+              cards[i].querySelector('h3').textContent = s.name;
+              cards[i].querySelector('p').textContent = s.description || '';
+            });
+          } else {
+            services.innerHTML = '';
+          }
+
+          var areas = document.getElementById('areas');
+          areas.innerHTML = '';
+          (c.serviceArea || []).forEach(function (a) {
+            var li = document.createElement('li');
+            li.textContent = a;
+            areas.appendChild(li);
+          });
+          if (!(c.serviceArea || []).length) {
+            document.getElementById('area').style.display = 'none';
+          }
+
+          document.getElementById('site-footer').textContent =
+            [c.name, c.phone, c.email].filter(Boolean).join(' · ');
+        }
+
+        var s = document.createElement('script');
+        s.src = '/widget.js?client=' + encodeURIComponent(client);
+        s.async = true;
+        document.body.appendChild(s);
+      })();
+    </script>
+  </body>
+</html>

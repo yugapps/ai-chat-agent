@@ -1,0 +1,60 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { PASSWORD_COOKIE, consolePassword, hashPassword } from '@/lib/console-auth';
+
+/**
+ * Small shared-password gate for the console.
+ *
+ * This is deliberately not enterprise auth. It exists so that deploying to a
+ * public URL does not immediately expose every client's leads and transcripts.
+ * Replace it with real user accounts (Clerk, Auth0, Supabase Auth) before you
+ * onboard clients or add more than one person to the team.
+ *
+ * /api/chat is intentionally NOT protected: the widget calls it from the
+ * client's own website and has no cookie. It is guarded separately by rate
+ * limiting and the optional GIM_WIDGET_KEY.
+ */
+
+export async function middleware(request: NextRequest) {
+  const password = consolePassword();
+
+  // No password configured means the gate is intentionally off.
+  if (!password) return NextResponse.next();
+
+  const { pathname } = request.nextUrl;
+  const expected = await hashPassword(password);
+
+  // The client portal has its own per-client credentials and must not require
+  // the admin password.
+  if (pathname.startsWith('/c/') || pathname.startsWith('/api/portal/')) {
+    return NextResponse.next();
+  }
+
+  if (pathname === '/console-login') {
+    if (request.cookies.get(PASSWORD_COOKIE)?.value === expected) {
+      return NextResponse.redirect(new URL('/', request.url));
+    }
+    return NextResponse.next();
+  }
+
+  if (request.cookies.get(PASSWORD_COOKIE)?.value === expected) {
+    return NextResponse.next();
+  }
+
+  if (pathname === '/') {
+    return NextResponse.redirect(new URL('/console-login', request.url));
+  }
+
+  return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+}
+
+export const config = {
+  matcher: [
+    /*
+     * Protect everything except Next internals, the public widget endpoints,
+     * the login form, and the client portal (which has its own credentials).
+     * /api/chat must stay open because the widget calls it from the client's
+     * website with no cookie.
+     */
+    '/((?!_next/static|_next/image|favicon.ico|api/chat|api/health|api/console-login|api/portal|console-login|c/|widget.js|demo-client.html).*)',
+  ],
+};
