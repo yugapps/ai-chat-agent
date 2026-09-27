@@ -199,8 +199,16 @@ const supabaseStore: Store = {
   },
 };
 
-function rowFromInput(input: Partial<ClientInput>) {
-  return {
+/**
+ * Maps a partial input onto jsonb/text columns.
+ *
+ * Undefined keys MUST be dropped rather than sent. The portal knowledge editor
+ * saves a partial patch (say, only `hours`), and if the other columns were
+ * included as undefined they could be written as null, silently wiping a
+ * client's name, services, and FAQs the moment they edited their hours.
+ */
+function rowFromInput(input: Partial<ClientInput>): Record<string, unknown> {
+  const row: Record<string, unknown> = {
     name: input.name,
     tagline: input.tagline,
     greeting: input.greeting,
@@ -213,6 +221,10 @@ function rowFromInput(input: Partial<ClientInput>) {
     policies: input.policies,
     tone: input.tone,
   };
+  for (const key of Object.keys(row)) {
+    if (row[key] === undefined) delete row[key];
+  }
+  return row;
 }
 
 // The clients table stores structured fields as jsonb columns; normalise here

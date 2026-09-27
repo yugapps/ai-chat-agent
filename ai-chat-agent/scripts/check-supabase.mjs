@@ -1,0 +1,160 @@
+#!/usr/bin/env node
+/**
+ * Verifies the Supabase connection before you point a real client at it.
+ *
+ *   node scripts/check-supabase.mjs
+ *
+ * Reads SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY from the environment or
+ * .env.local. Exits non-zero on the first hard failure so it can gate a deploy.
+ */
+
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+
+function loadEnv() {
+  try {
+    const raw = readFileSync(path.join(process.cwd(), '.env.local'), 'utf8');
+    for (const line of raw.split('\n')) {
+      const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
+      if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].trim();
+    }
+  } catch {
+    /* .env.local is optional here */
+  }
+}
+
+const results = [];
+function pass(name, detail = '') {
+  results.push({ ok: true, name, detail });
+  console.log(`  PASS  ${name}${detail ? `  ${detail}` : ''}`);
+}
+function fail(name, detail) {
+  results.push({ ok: false, name, detail });
+  console.log(`  FAIL  ${name}\n        ${detail}`);
+}
+function warn(name, detail) {
+  results.push({ ok: true, warn: true, name, detail });
+  console.log(`  WARN  ${name}\n        ${detail}`);
+}
+
+async function main() {
+  loadEnv();
+
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  console.log('\nGood Influence AI - Supabase check\n');
+
+  if (!url || !key) {
+    fail('Environment variables', 'SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not set in .env.local');
+    console.log('\nSee the setup steps in the README.\n');
+    process.exit(1);
+  }
+  pass('Environment variables set');
+
+  const { createClient } = await import('@supabase/supabase-js');
+  const db = createClient(url, key, { auth: { persistSession: false } });
+
+  // 1. Connectivity
+  const { error: pingError } = await db.from('clients').select('id').limit(1);
+  if (pingError) {
+    fail('Connectivity', `${pingError.message}\n        Check the project URL and that the key is the service_role key, not the anon key.`);
+    process.exit(1);
+  }
+  pass('Can reach the database');
+
+  // 2. Tables exist
+  const { data: clients, error: clientsError } = await db.from('clients').select('*').limit(5);
+  if (clientsError) {
+    fail('clients table', `${clientsError.message}\n        Run supabase/migrations/0001_init.sql`);
+    process.exit(1);
+  }
+  pass('clients table exists', `${clients.length} row(s)`);
+
+  const { error: leadsError } = await db.from('leads').select('*').limit(1);
+  if (leadsError) {
+    fail('leads table', `${leadsError.message}\n        Run supabase/migrations/0001_init.sql`);
+    process.exit(1);
+  }
+  pass('leads table exists');
+
+  // 3. Portal columns, which live in the second migration
+  const probe = clients?.[0];
+  const { data: portalCols, error: portalError } = await db
+    .from('clients')
+    .select('portal_hash, portal_enabled')
+    .limit(1);
+  if (portalError) {
+    fail('Portal columns', `${portalError.message}\n        Run supabase/migrations/0002_client_portal.sql`);
+    process.exit(1);
+  }
+  pass('Portal columns exist', 'from migration 0002');
+
+  // 4. Seed data present
+  if (!probe) {
+    warn('Seed client', 'The clients table is empty. Create your first client from the dashboard.');
+  } else {
+    pass('Seed client present', probe.id);
+  }
+
+  // 5. Write path, using a throwaway row that is always cleaned up
+  const testId = `__smoke_${Date.now().toString(36)}`;
+  const { error: insertError } = await db.from('clients').insert({
+    id: testId,
+    name: 'Smoke Test Plumbing',
+    tagline: 'temporary',
+    greeting: 'temporary',
+    phone: '000',
+    email: '',
+    service_area: ['Testville'],
+    hours: ['always'],
+    services: [{ name: 'test', description: 'test' }],
+    faqs: [],
+    policies: {},
+    tone: 'test',
+    active: false,
+  });
+  if (insertError) {
+    fail('Write access', `${insertError.message}`);
+    process.exit(1);
+  }
+  pass('Can insert a client');
+
+  // 6. Partial update must not null out untouched columns
+  const { data: afterUpdate, error: updateError } = await db
+    .from('clients')
+    .update({ hours: ['updated'] })
+    .eq('id', testId)
+    .select()
+    .maybeSingle();
+  if (updateError) {
+    fail('Partial update', updateError.message);
+  } else if (!afterUpdate?.name || !Array.isArray(afterUpdate?.services)) {
+    fail(
+      'Partial update preserves other columns',
+      `name or services was wiped: name=${afterUpdate?.name}`,
+    );
+  } else {
+    pass('Partial update preserves other columns', 'no data loss');
+  }
+
+  // 7. Cleanup
+  const { error: deleteError } = await db.from('clients').delete().eq('id', testId);
+  if (deleteError) {
+    warn('Cleanup', `Could not remove the smoke test row ${testId}. Delete it by hand.`);
+  } else {
+    pass('Cleaned up the test row');
+  }
+
+  const failed = results.filter((r) => !r.ok);
+  const warned = results.filter((r) => r.warn);
+  console.log(
+    `\n${failed.length === 0 ? 'READY' : 'NOT READY'} - ${results.length - failed.length} passed, ${failed.length} failed, ${warned.length} warning(s)\n`,
+  );
+  process.exit(failed.length === 0 ? 0 : 1);
+}
+
+main().catch((err) => {
+  console.error('\nUnexpected error:\n', err);
+  process.exit(1);
+});

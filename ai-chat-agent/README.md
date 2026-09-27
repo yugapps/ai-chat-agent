@@ -104,6 +104,31 @@ reach another client's leads or edit another client's knowledge base, including 
 
 Run `supabase/migrations/0002_client_portal.sql` before using the portal with Supabase.
 
+## Supabase setup
+
+1. Create a free project at <https://supabase.com>.
+2. Open **SQL Editor**, paste in `supabase/migrations/0001_init.sql`, run it.
+3. Run `supabase/migrations/0002_client_portal.sql` the same way. Skipping this
+   breaks the client portal, because the `portal_hash` column will not exist.
+4. Go to **Project Settings > API** and copy the project URL and the
+   `service_role` key. The `service_role` key bypasses row level security and
+   must never be exposed to the browser or committed. This app only reads it on
+   the server.
+5. Put both into `.env.local`:
+   ```
+   SUPABASE_URL=https://your-project.supabase.co
+   SUPABASE_SERVICE_ROLE_KEY=eyJ...
+   ```
+6. Verify before you trust it:
+   ```bash
+   node scripts/check-supabase.mjs
+   ```
+   This connects, checks both tables and the portal columns, writes a throwaway
+   row, confirms a partial update does not wipe other columns, then cleans up.
+
+Once those variables are present the app switches to Supabase automatically and
+the dashboard sidebar changes from `demo` to `supabase`.
+
 ## Going to production
 
 0. Set `DASHBOARD_PASSWORD`. Without it, `/` is public and anyone who finds the
