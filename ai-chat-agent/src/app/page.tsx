@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { headers } from 'next/headers';
 import InstallPanel from '@/components/InstallPanel';
 import PortalAccess from '@/components/PortalAccess';
+import DangerZone from '@/components/DangerZone';
 import TimeAgo from '@/components/TimeAgo';
 import { getStore } from '@/lib/store';
 import type { ClientConfig, Lead } from '@/lib/types';
@@ -137,6 +138,13 @@ export default async function DashboardPage({
               clientId={activeClient.id}
               clientName={activeClient.name}
               widgetKey={process.env.GIM_WIDGET_KEY}
+            />
+            <DangerZone
+              clientId={activeClient.id}
+              clientName={activeClient.name}
+              leadCount={leads.length}
+              isActive={activeClient.active}
+              isLastClient={clients.length <= 1}
             />
             <KnowledgeBase client={activeClient} />
             <LeadList leads={leads} />

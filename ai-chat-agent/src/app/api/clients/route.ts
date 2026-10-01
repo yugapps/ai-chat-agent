@@ -136,3 +136,60 @@ export async function PATCH(request: Request) {
   const updated = await getStore().setClientActive(body.id, body.active);
   return NextResponse.json({ client: updated ? publicView(updated) : null });
 }
+
+/**
+ * Permanently removes a client, their leads, and any outstanding sign-in links.
+ *
+ * Requires the caller to echo the exact client name. That is deliberately more
+ * friction than a normal action: there is no undo, and a client with real leads
+ * is not something to lose to a misclick. Deactivating is the safe option for
+ * a client who has simply churned.
+ */
+export async function DELETE(request: Request) {
+  let body: { id?: string; confirm?: string };
+  try {
+    body = (await request.json()) as typeof body;
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
+
+  if (!body.id) {
+    return NextResponse.json({ error: 'id is required' }, { status: 400 });
+  }
+
+  const store = getStore();
+  const client = await store.getClient(body.id);
+  if (!client) {
+    return NextResponse.json({ error: 'That client no longer exists' }, { status: 404 });
+  }
+
+  if ((body.confirm ?? '').trim().toLowerCase() !== client.name.trim().toLowerCase()) {
+    return NextResponse.json(
+      {
+        error: 'Confirmation does not match the client name.',
+        expected: client.name,
+      },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const result = await store.deleteClient(client.id);
+    if (!result.ok) {
+      return NextResponse.json({ error: 'That client no longer exists' }, { status: 404 });
+    }
+    return NextResponse.json({
+      ok: true,
+      removed: {
+        client: client.name,
+        leads: result.leadsRemoved,
+      },
+    });
+  } catch (err) {
+    console.error('[clients] delete failed', err);
+    return NextResponse.json(
+      { error: 'Could not delete the client. Deactivating them instead is safe and reversible.' },
+      { status: 500 },
+    );
+  }
+}

@@ -127,6 +127,19 @@ const demoStore: Store = {
   async setClientActive(id, active) {
     return this.updateClient({ id, active });
   },
+  async deleteClient(id) {
+    const clients = await allDemoClients();
+    const leads = await readLeadsFile();
+    const leadsRemoved = leads.filter((l) => l.clientId === id).length;
+
+    await saveDemoClients(clients.filter((c) => c.id !== id));
+    await writeLeadsFile(leads.filter((l) => l.clientId !== id));
+
+    const tokens = await readTokensFile();
+    await writeTokensFile(tokens.filter((t) => t.clientId !== id));
+
+    return { ok: true, leadsRemoved };
+  },
   async savePortalToken(token) {
     const tokens = pruneTokens(await readTokensFile());
     await writeTokensFile([token, ...tokens].slice(0, 50));
@@ -235,6 +248,32 @@ const supabaseStore: Store = {
     const { data, error } = await db().from('clients').update({ active }).eq('id', id).select().maybeSingle();
     if (error) throw error;
     return data ? rowToClient(data) : null;
+  },
+  async deleteClient(id) {
+    /*
+     * leads.client_id and portal_tokens.client_id are declared
+     * ON DELETE CASCADE, so removing the client row removes their leads and any
+     * outstanding sign-in links. Those tokens are the real hazard here: a live
+     * magic link would otherwise keep working against a client record that no
+     * longer exists.
+     */
+    const { data: gone, error: readError } = await db()
+      .from('clients')
+      .select('id')
+      .eq('id', id)
+      .maybeSingle();
+    if (readError) throw readError;
+    if (!gone) return { ok: false, leadsRemoved: 0 };
+
+    const { count: leadsRemoved } = await db()
+      .from('leads')
+      .select('id', { count: 'exact', head: true })
+      .eq('client_id', id);
+
+    const { error } = await db().from('clients').delete().eq('id', id);
+    if (error) throw error;
+
+    return { ok: true, leadsRemoved: leadsRemoved ?? 0 };
   },
   async savePortalToken(token) {
     const { error } = await db().from('portal_tokens').insert({

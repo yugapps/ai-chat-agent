@@ -101,6 +101,7 @@ export type Store = {
   saveLead(lead: Lead): Promise<void>;
   getLeads(clientId?: string): Promise<Lead[]>;
   setClientActive(id: string, active: boolean): Promise<ClientConfig | null>;
+  deleteClient(id: string): Promise<{ ok: boolean; leadsRemoved: number }>;
   savePortalToken(token: PortalToken): Promise<void>;
   consumePortalToken(id: string): Promise<PortalToken | null>;
   countPortalTokens(clientId: string): Promise<number>;

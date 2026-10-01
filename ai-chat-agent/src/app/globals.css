@@ -619,6 +619,101 @@ details.transcript summary {
   line-height: 1.55;
 }
 
+/* Danger zone */
+.danger-zone {
+  border-color: oklch(0.68 0.14 38 / 0.45);
+}
+
+.danger-zone .panel-head h2 {
+  color: var(--coral);
+}
+
+.danger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.danger-row:last-of-type {
+  border-bottom: 0;
+}
+
+.danger-row strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.danger-row .field-hint {
+  max-width: 46rem;
+  margin-top: 0.25rem;
+}
+
+.danger-row-hot {
+  margin-top: 0.5rem;
+}
+
+.btn-danger {
+  flex: 0 0 auto;
+  border-color: var(--coral);
+  color: var(--coral);
+}
+
+.btn-danger:hover:not(:disabled) {
+  border-color: var(--coral);
+  background: var(--coral);
+  color: var(--surface);
+}
+
+.btn-danger:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.delete-confirm {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--coral);
+  border-radius: 0.5rem;
+  background: oklch(0.97 0.03 40);
+}
+
+.delete-confirm label {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.delete-confirm input {
+  width: 100%;
+  min-height: 2.6rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.88rem;
+}
+
+.delete-confirm input:focus {
+  outline: 0;
+  border-color: var(--coral);
+  box-shadow: 0 0 0 3px oklch(0.68 0.18 38 / 0.15);
+}
+
+@media (max-width: 620px) {
+  .danger-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+}
+
 /* Console login */
 .login-page {
   display: grid;
