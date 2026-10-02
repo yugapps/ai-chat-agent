@@ -1,25 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import KnowledgeEditor, { EMPTY_KNOWLEDGE, type KnowledgeValue } from '@/components/KnowledgeEditor';
 import TimeAgo from '@/components/TimeAgo';
-import type { ClientConfig, Lead } from '@/lib/types';
-
-type Knowledge = {
-  tagline: string;
-  greeting: string;
-  phone: string;
-  hours: string[];
-  serviceArea: string[];
-  services: ClientConfig['services'];
-  faqs: ClientConfig['faqs'];
-};
+import type { Lead } from '@/lib/types';
 
 type Props = {
   clientId: string;
   clientName: string;
   locked: boolean;
   leads?: Lead[];
-  knowledge?: Knowledge;
+  knowledge?: KnowledgeValue;
   appUrl?: string;
   justSent?: boolean;
   linkExpired?: boolean;
@@ -216,13 +207,11 @@ function PortalDashboard({
   clientId: string;
   clientName: string;
   leads: Lead[];
-  knowledge?: Knowledge;
+  knowledge?: KnowledgeValue;
   appUrl?: string;
 }) {
   const [tab, setTab] = useState<'leads' | 'knowledge'>('leads');
-  const [kb, setKb] = useState<Knowledge>(knowledge ?? {
-    tagline: '', greeting: '', phone: '', hours: [], serviceArea: [], services: [], faqs: [],
-  });
+  const [kb, setKb] = useState<KnowledgeValue>(knowledge ?? EMPTY_KNOWLEDGE);
   const [saveState, setSaveState] = useState<{ kind: 'idle' | 'busy' | 'ok' | 'error'; message?: string }>({
     kind: 'idle',
   });
@@ -466,171 +455,7 @@ function PortalDashboard({
                 you out of trouble, so leave a pricing note blank rather than inventing one.
               </p>
 
-              <div className="form-grid">
-                <div className="field field-full">
-                  <label htmlFor="k-tagline">One-line summary</label>
-                  <input
-                    id="k-tagline"
-                    value={kb.tagline}
-                    onChange={(e) => setKb({ ...kb, tagline: e.target.value })}
-                  />
-                </div>
-                <div className="field field-full">
-                  <label htmlFor="k-greeting">Opening message</label>
-                  <textarea
-                    id="k-greeting"
-                    rows={2}
-                    value={kb.greeting}
-                    onChange={(e) => setKb({ ...kb, greeting: e.target.value })}
-                  />
-                </div>
-                <div className="field field-full">
-                  <label htmlFor="k-phone">Phone</label>
-                  <input
-                    id="k-phone"
-                    value={kb.phone}
-                    onChange={(e) => setKb({ ...kb, phone: e.target.value })}
-                  />
-                </div>
-              </div>
-
-              <RepeatEditor
-                label="Opening hours"
-                hint="One line per line. State emergency rules here."
-                rows={kb.hours}
-                onChange={(hours) => setKb({ ...kb, hours })}
-              />
-              <RepeatEditor
-                label="Areas you cover"
-                hint="One per line. Your assistant will say it does not cover anywhere else."
-                rows={kb.serviceArea}
-                onChange={(serviceArea) => setKb({ ...kb, serviceArea })}
-              />
-
-              <div className="repeat">
-                <div className="repeat-head">
-                  <div>
-                    <h3>Services</h3>
-                    <p className="field-hint">The more specific these are, the better the answers.</p>
-                  </div>
-                  <button
-                    className="btn"
-                    type="button"
-                    onClick={() => setKb({ ...kb, services: [...kb.services, { name: '', description: '', priceNote: '' }] })}
-                  >
-                    Add
-                  </button>
-                </div>
-                <div className="repeat-rows">
-                  {kb.services.map((s, i) => (
-                    <div className="repeat-row" key={i}>
-                      <div className="field">
-                        <label htmlFor={`s-n-${i}`}>Name</label>
-                        <input
-                          id={`s-n-${i}`}
-                          value={s.name}
-                          onChange={(e) =>
-                            setKb({
-                              ...kb,
-                              services: kb.services.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)),
-                            })
-                          }
-                        />
-                      </div>
-                      <div className="field">
-                        <label htmlFor={`s-p-${i}`}>Pricing note</label>
-                        <input
-                          id={`s-p-${i}`}
-                          value={s.priceNote ?? ''}
-                          onChange={(e) =>
-                            setKb({
-                              ...kb,
-                              services: kb.services.map((x, j) => (j === i ? { ...x, priceNote: e.target.value } : x)),
-                            })
-                          }
-                          placeholder="Leave blank if you quote per job"
-                        />
-                      </div>
-                      <div className="field field-full">
-                        <label htmlFor={`s-d-${i}`}>What it involves</label>
-                        <input
-                          id={`s-d-${i}`}
-                          value={s.description}
-                          onChange={(e) =>
-                            setKb({
-                              ...kb,
-                              services: kb.services.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)),
-                            })
-                          }
-                        />
-                      </div>
-                      {kb.services.length > 1 && (
-                        <button
-                          className="repeat-remove"
-                          type="button"
-                          aria-label={`Remove service ${i + 1}`}
-                          onClick={() => setKb({ ...kb, services: kb.services.filter((_, j) => j !== i) })}
-                        >
-                          &times;
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="repeat">
-                <div className="repeat-head">
-                  <div>
-                    <h3>Common questions</h3>
-                    <p className="field-hint">These save you the most phone calls.</p>
-                  </div>
-                  <button
-                    className="btn"
-                    type="button"
-                    onClick={() => setKb({ ...kb, faqs: [...kb.faqs, { q: '', a: '' }] })}
-                  >
-                    Add
-                  </button>
-                </div>
-                <div className="repeat-rows">
-                  {kb.faqs.map((f, i) => (
-                    <div className="repeat-row" key={i}>
-                      <div className="field field-full">
-                        <label htmlFor={`f-q-${i}`}>Question</label>
-                        <input
-                          id={`f-q-${i}`}
-                          value={f.q}
-                          onChange={(e) =>
-                            setKb({ ...kb, faqs: kb.faqs.map((x, j) => (j === i ? { ...x, q: e.target.value } : x)) })
-                          }
-                        />
-                      </div>
-                      <div className="field field-full">
-                        <label htmlFor={`f-a-${i}`}>Answer</label>
-                        <textarea
-                          id={`f-a-${i}`}
-                          rows={2}
-                          value={f.a}
-                          onChange={(e) =>
-                            setKb({ ...kb, faqs: kb.faqs.map((x, j) => (j === i ? { ...x, a: e.target.value } : x)) })
-                          }
-                        />
-                      </div>
-                      {kb.faqs.length > 1 && (
-                        <button
-                          className="repeat-remove"
-                          type="button"
-                          aria-label={`Remove question ${i + 1}`}
-                          onClick={() => setKb({ ...kb, faqs: kb.faqs.filter((_, j) => j !== i) })}
-                        >
-                          &times;
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <KnowledgeEditor value={kb} onChange={setKb} idPrefix="portal" />
 
               {saveState.message && (
                 <p className={saveState.kind === 'ok' ? 'callout callout-success' : 'callout callout-warn'} role="status">
@@ -673,62 +498,6 @@ function PortalDashboard({
           </section>
         )}
       </main>
-    </div>
-  );
-}
-
-function RepeatEditor({
-  label,
-  hint,
-  rows,
-  onChange,
-}: {
-  label: string;
-  hint: string;
-  rows: string[];
-  onChange: (rows: string[]) => void;
-}) {
-  // Ids must be safe to use in a label[for] and in test selectors, so slug the
-  // label instead of interpolating the raw text.
-  const idBase = `r-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-
-  return (
-    <div className="repeat">
-      <div className="repeat-head">
-        <div>
-          <h3>{label}</h3>
-          <p className="field-hint">{hint}</p>
-        </div>
-        <button className="btn" type="button" onClick={() => onChange([...rows, ''])}>
-          Add
-        </button>
-      </div>
-      <div className="repeat-rows">
-        {rows.map((row, i) => (
-          <div className="repeat-row" key={i}>
-            <div className="field field-full">
-              <label htmlFor={`${idBase}-${i}`}>
-                {label} {i + 1}
-              </label>
-              <input
-                id={`${idBase}-${i}`}
-                value={row}
-                onChange={(e) => onChange(rows.map((x, j) => (j === i ? e.target.value : x)))}
-              />
-            </div>
-            {rows.length > 1 && (
-              <button
-                className="repeat-remove"
-                type="button"
-                aria-label={`Remove ${label} ${i + 1}`}
-                onClick={() => onChange(rows.filter((_, j) => j !== i))}
-              >
-                &times;
-              </button>
-            )}
-          </div>
-        ))}
-      </div>
     </div>
   );
 }

@@ -114,6 +114,8 @@ export default async function PortalPage({
         serviceArea: client.serviceArea,
         services: client.services,
         faqs: client.faqs,
+        policies: client.policies ?? {},
+        tone: client.tone,
       }}
       appUrl={await resolvePortalAppUrl()}
     />

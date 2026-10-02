@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import InstallPanel from '@/components/InstallPanel';
 import PortalAccess from '@/components/PortalAccess';
 import DangerZone from '@/components/DangerZone';
+import KnowledgeEditorPanel from '@/components/KnowledgeEditorPanel';
 import TimeAgo from '@/components/TimeAgo';
 import { getStore } from '@/lib/store';
 import type { ClientConfig, Lead } from '@/lib/types';
@@ -146,7 +147,21 @@ export default async function DashboardPage({
               isActive={activeClient.active}
               isLastClient={clients.length <= 1}
             />
-            <KnowledgeBase client={activeClient} />
+            <KnowledgeEditorPanel
+              client={{
+                id: activeClient.id,
+                name: activeClient.name,
+                tagline: activeClient.tagline,
+                greeting: activeClient.greeting,
+                phone: activeClient.phone,
+                hours: activeClient.hours,
+                serviceArea: activeClient.serviceArea,
+                services: activeClient.services,
+                faqs: activeClient.faqs,
+                policies: activeClient.policies,
+                tone: activeClient.tone,
+              }}
+            />
             <LeadList leads={leads} />
           </>
         ) : (
@@ -184,60 +199,6 @@ function LeadStats({ leads }: { leads: Lead[] }) {
         <dd>{open}</dd>
       </div>
     </dl>
-  );
-}
-
-function KnowledgeBase({ client }: { client: ClientConfig }) {
-  return (
-    <section className="panel">
-      <div className="panel-head">
-        <h2>Agent knowledge base</h2>
-        <span className="mode-note">Grounding source</span>
-      </div>
-      <div className="panel-body">
-        <div className="kb-grid">
-          <div className="kb-block">
-            <h3>Services ({client.services.length})</h3>
-            <ul>
-              {client.services.map((s) => (
-                <li key={s.name}>
-                  <strong>{s.name}</strong>
-                  <br />
-                  {s.description}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="kb-block">
-            <h3>Service area</h3>
-            <ul>
-              {client.serviceArea.map((area) => (
-                <li key={area}>{area}</li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="kb-block">
-            <h3>Hours</h3>
-            <ul>
-              {client.hours.map((h) => (
-                <li key={h}>{h}</li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="kb-block">
-            <h3>FAQs ({client.faqs.length})</h3>
-            <ul>
-              {client.faqs.map((faq) => (
-                <li key={faq.q}>{faq.q}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
   );
 }
 
