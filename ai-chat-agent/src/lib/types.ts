@@ -41,6 +41,36 @@ export type ChatMessage = {
   content: string;
 };
 
+/**
+ * Where a conversation came from. Today only the website widget uses it, but the
+ * agent core is written against this rather than against the widget, so adding
+ * a channel is a matter of naming it here.
+ */
+export type Channel = 'web' | 'whatsapp';
+
+export const CHANNELS: Channel[] = ['web', 'whatsapp'];
+
+/**
+ * A persisted conversation.
+ *
+ * The widget used to keep the transcript in browser memory and re-send it every
+ * turn. Persisting it means a refresh does not wipe the conversation, a second
+ * tab picks up where the first left off, and conversations that never became
+ * leads are still recoverable.
+ */
+export type Thread = {
+  id: string;
+  clientId: string;
+  channel: Channel;
+  /** web: opaque key from the widget. whatsapp: sender number in E.164 form. */
+  visitorKey: string;
+  messages: ChatMessage[];
+  /** Set once this conversation produced a lead. */
+  leadId?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type LeadStatus = 'new' | 'contacted' | 'won' | 'lost';
 
 export type Lead = {
@@ -102,6 +132,9 @@ export type Store = {
   getLeads(clientId?: string): Promise<Lead[]>;
   setClientActive(id: string, active: boolean): Promise<ClientConfig | null>;
   deleteClient(id: string): Promise<{ ok: boolean; leadsRemoved: number }>;
+  getThread(clientId: string, channel: Channel, visitorKey: string): Promise<Thread | null>;
+  saveThread(thread: Thread): Promise<Thread>;
+  getThreads(clientId: string, limit?: number): Promise<Thread[]>;
   savePortalToken(token: PortalToken): Promise<void>;
   consumePortalToken(id: string): Promise<PortalToken | null>;
   countPortalTokens(clientId: string): Promise<number>;

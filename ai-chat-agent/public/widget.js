@@ -32,7 +32,7 @@
 
   // Bump this whenever the widget changes, so you can tell which build a
   // client is actually running.
-  var WIDGET_VERSION = '2026-09-26.2';
+  var WIDGET_VERSION = '2026-10-04.1';
   var REQUEST_TIMEOUT_MS = 15000;
 
   var state = {
@@ -42,6 +42,14 @@
     leadCaptured: false,
     clientName: 'the team',
   };
+
+  /*
+   * Filled in by the boot request further down. Declared here rather than there
+   * so the dependency is visible: paintRestored and the recovery button both read
+   * these, and both run long before you would scroll to where they are assigned.
+   */
+  var restored = null;
+  var remoteGreeting = null;
 
   var GREETING =
     "Hi there. Ask me anything about the job, the area we cover, or our hours. " +
@@ -141,6 +149,31 @@
     return wrap;
   }
 
+  /*
+   * Paints the stored transcript, or the greeting if there is not one yet.
+   *
+   * Called on every open rather than just the first, because the resume request
+   * can finish after the panel is already showing. `state.messages.length` is
+   * the guard against painting twice: if anything is already in there, the log
+   * has been filled and there is nothing to do.
+   */
+  function paintRestored() {
+    if (state.messages.length > 0) return;
+    if (restored && restored.length) {
+      for (var i = 0; i < restored.length; i++) {
+        var entry = restored[i];
+        if (!entry || typeof entry.content !== 'string') continue;
+        var role = entry.role === 'user' ? 'user' : 'assistant';
+        addMessage(role === 'user' ? 'user' : 'agent', entry.content);
+        state.messages.push({ role: role, content: entry.content });
+      }
+      return;
+    }
+    // The client's own greeting, set during onboarding. Falls back to the
+    // built-in one if the server could not be reached or they never wrote one.
+    addMessage('agent', remoteGreeting || GREETING);
+  }
+
   function renderSuggestions() {
     suggestionWrap.innerHTML = '';
     if (state.messages.length > 1) {
@@ -176,8 +209,24 @@
     recovery.addEventListener('click', function () {
       state.messages = [];
       state.leadCaptured = false;
+      restored = null;
       log.innerHTML = '';
-      addMessage('agent', GREETING);
+
+      /*
+       * Forget the session key so this becomes a genuinely new conversation
+       * rather than a local wipe. Keeping the key would leave the old thread on
+       * the server, and it would be handed straight back on the next page load,
+       * so the visitor would watch the same dead conversation reappear. The old
+       * thread is kept server-side, which is the point of persisting it.
+       */
+      sessionKey = null;
+      try {
+        window.sessionStorage.removeItem('gi_session_' + CLIENT_ID);
+      } catch (e) {
+        /* nothing to clear */
+      }
+
+      addMessage('agent', remoteGreeting || GREETING);
       renderSuggestions();
       if (recovery) {
         recovery.remove();
@@ -199,10 +248,12 @@
 
     if (next) {
       if (log.childElementCount === 0) {
-        addMessage('agent', GREETING);
+        paintRestored();
         renderSuggestions();
       }
       window.setTimeout(function () {
+        // Catches a resume that finished after the panel was already open.
+        paintRestored();
         input.focus();
       }, 220);
     } else {
@@ -318,8 +369,16 @@
     setBusy(true);
 
     var typing = showTyping();
+    /*
+     * Send only the new message. The server holds the transcript, so re-sending
+     * the whole array on every turn was both wasteful and the reason a refresh
+     * used to wipe the conversation. `messages` stays in the payload for one
+     * release so a copy of the old widget cached by a client's site still works
+     * against the new server.
+     */
     var payload = {
       clientId: CLIENT_ID,
+      message: text,
       messages: state.messages,
       key: WIDGET_KEY,
       sessionId: sessionId(),
@@ -414,36 +473,102 @@
     try {
       sessionKey = window.sessionStorage.getItem('gi_session_' + CLIENT_ID);
       if (!sessionKey) {
-        sessionKey = 'sess_' + Math.random().toString(36).slice(2, 11);
+        sessionKey = newSessionKey();
         window.sessionStorage.setItem('gi_session_' + CLIENT_ID, sessionKey);
       }
     } catch (e) {
-      sessionKey = 'sess_' + Math.random().toString(36).slice(2, 11);
+      sessionKey = newSessionKey();
     }
     return sessionKey;
   }
 
-  // Pull the business name so the panel header is not generic.
-  fetch(API_BASE + '/api/clients')
-    .then(function (r) {
-      return r.json();
-    })
-    .then(function (data) {
-      if (!data || !data.clients) return;
-      var match = data.clients.filter(function (c) {
-        return c.id === CLIENT_ID;
-      })[0];
-      if (match) {
-        state.clientName = match.name;
-        nameEl.textContent = match.name;
-        if (!match.active) {
-          setStatus('Offline');
-        }
+  /*
+   * This key is a bearer token for one conversation. It is what lets the server
+   * find the thread to resume, so anyone holding it can read that transcript,
+   * which holds whatever the visitor typed, including phone numbers and
+   * addresses.
+   *
+   * That is why it is generated with crypto rather than Math.random. Math.random
+   * is not a CSPRNG and its output is predictable given enough samples, which is
+   * not a property you want guarding personal data.
+   */
+  function newSessionKey() {
+    try {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return 'sess_' + window.crypto.randomUUID();
       }
-    })
-    .catch(function () {
-      /* header name is cosmetic, fail quietly */
-    });
+      if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+        var bytes = new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+        return 'sess_' + Array.prototype.map
+          .call(bytes, function (b) {
+            return ('0' + b.toString(16)).slice(-2);
+          })
+          .join('');
+      }
+    } catch (e) {
+      /* fall through to the weaker fallback */
+    }
+    // Old browsers or blocked crypto. Two Math.random calls give a little more
+    // room than the single one this replaces.
+    return (
+      'sess_' +
+      Math.random().toString(36).slice(2, 11) +
+      Math.random().toString(36).slice(2, 11)
+    );
+  }
+
+  /*
+ * Boot data: the client's name, their greeting, whether they are online, and
+ * any conversation we already have.
+ *
+ * This used to be two requests, one of which went to /api/clients. That endpoint
+ * is behind the console password, so it returned 401 on every page load and the
+ * header always fell back to the agency brand. One request now covers all of it.
+ *
+ * It fires on load but only paints when the panel is opened, so a visitor who
+ * asks one quick question does not watch the log rebuild behind the scenes.
+ *
+ * Failures are silent on purpose. A visitor whose history cannot be restored
+ * should just see a greeting, never an error about something they never asked
+ * for.
+ */
+  fetch(
+    API_BASE +
+    '/api/chat?clientId=' +
+    encodeURIComponent(CLIENT_ID) +
+    '&sessionId=' +
+    encodeURIComponent(sessionId()) +
+    '&key=' +
+    encodeURIComponent(WIDGET_KEY || ''),
+)
+  .then(function (r) {
+    return r.ok ? r.json() : null;
+  })
+  .then(function (data) {
+    if (!data) return;
+
+    if (data.client) {
+      if (data.client.name) {
+        state.clientName = data.client.name;
+        nameEl.textContent = data.client.name;
+      }
+      if (typeof data.client.greeting === 'string' && data.client.greeting.trim()) {
+        remoteGreeting = data.client.greeting.trim();
+      }
+      if (data.client.active === false) {
+        setStatus('Offline');
+      }
+    }
+
+    if (data.messages && data.messages.length) {
+      restored = data.messages;
+      if (data.leadCaptured) state.leadCaptured = true;
+    }
+  })
+  .catch(function () {
+    /* boot data is a nicety, never a blocker */
+  });
 
   // ----------------------------------------------------------------------- css
 

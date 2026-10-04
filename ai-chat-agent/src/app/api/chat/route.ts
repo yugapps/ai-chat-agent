@@ -1,20 +1,26 @@
 import { NextResponse } from 'next/server';
-import type Anthropic from '@anthropic-ai/sdk';
 import {
-  CAPTURE_LEAD_TOOL,
-  anthropic,
-  buildSystemPrompt,
-  selectModel,
-} from '@/lib/agent';
-import { sendLeadNotification } from '@/lib/email';
+  MAX_STORED_MESSAGES,
+  normaliseMessages,
+  runAgent,
+  trimForModel,
+} from '@/lib/conversation';
 import { clientKey, rateLimit } from '@/lib/rate-limit';
 import { getStore } from '@/lib/store';
-import type { ChatMessage, ClientConfig, Lead, Urgency } from '@/lib/types';
+import type { ChatMessage, ClientConfig, Thread } from '@/lib/types';
+
+/**
+ * The website adapter.
+ *
+ * This file does three things and nothing else: work out who is talking and what
+ * they just said, hand that to the agent core, and deliver the reply. The
+ * conversation itself, the model choice, and lead capture all live in
+ * lib/conversation.ts, which knows nothing about widgets or webhooks. A future
+ * WhatsApp adapter will sit beside this one and call the same core.
+ */
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-const MAX_TURNS = 24;
 
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -23,8 +29,17 @@ const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Max-Age': '86400',
 };
 
+/** Long enough to be forgiving of an accidental paste, short enough to stay a chat. */
+const MAX_MESSAGE_CHARS = 4000;
+
 type ChatBody = {
   clientId?: string;
+  /** Newest visitor message. Preferred: history comes from the stored thread. */
+  message?: string;
+  /**
+   * Full history, sent by widget versions before threads existed. Still accepted
+   * so a cached copy of the old widget keeps working after a deploy.
+   */
   messages?: ChatMessage[];
   sessionId?: string;
   key?: string;
@@ -32,6 +47,76 @@ type ChatBody = {
 
 export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+}
+
+/**
+ * Everything the widget needs to boot, plus the conversation to resume.
+ *
+ * This also carries the client's display name and their own greeting. The
+ * widget used to fetch those from /api/clients, which sits behind the console
+ * password, so that request 401'd on every page load and the header always fell
+ * back to the agency brand. Its greeting was also hardcoded in JavaScript, which
+ * meant the opening message a client writes during onboarding is never actually
+ * shown to their visitors.
+ *
+ * Everything returned here is already public: the client name and opening
+ * message appear on their own website, and the client slug is in the script tag.
+ * Messages are included only for a session id that matches a stored thread.
+ */
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const clientId = url.searchParams.get('clientId');
+  const sessionId = url.searchParams.get('sessionId');
+  const key = url.searchParams.get('key');
+
+  const empty = { messages: [], leadCaptured: false, client: null };
+
+  const expectedKey = process.env.GIM_WIDGET_KEY;
+  if (!clientId || !sessionId || (expectedKey && key !== expectedKey)) {
+    return NextResponse.json(empty, { headers: CORS_HEADERS });
+  }
+
+  const ip =
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    request.headers.get('x-real-ip') ||
+    'unknown';
+  const limit = await rateLimit(clientKey(ip, `${clientId}:resume`));
+  if (!limit.ok) {
+    return NextResponse.json(
+      empty,
+      { status: 429, headers: { ...CORS_HEADERS, 'Retry-After': String(limit.retryInSeconds) } },
+    );
+  }
+
+  const store = getStore();
+
+  let client: ClientConfig | null = null;
+  try {
+    client = await store.getClient(clientId);
+  } catch {
+    return NextResponse.json(empty, { headers: CORS_HEADERS });
+  }
+
+  if (!client) {
+    return NextResponse.json(empty, { headers: CORS_HEADERS });
+  }
+
+  let thread: Thread | null = null;
+  try {
+    thread = await store.getThread(clientId, 'web', sessionId.slice(0, 120));
+  } catch {
+    // Migration 0004 may not be applied yet. The config is still worth
+    // returning; this visitor just starts a fresh conversation.
+  }
+
+  return NextResponse.json(
+    {
+      messages: thread?.messages ?? [],
+      leadCaptured: Boolean(thread?.leadId),
+      client: { name: client.name, greeting: client.greeting, active: client.active },
+    },
+    { headers: CORS_HEADERS },
+  );
 }
 
 export async function POST(request: Request) {
@@ -42,7 +127,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400, headers: CORS_HEADERS });
   }
 
-  const { clientId, messages, key } = body;
+  const { clientId, message, messages, sessionId, key } = body;
 
   if (!clientId || typeof clientId !== 'string') {
     return NextResponse.json({ error: 'clientId is required' }, { status: 400, headers: CORS_HEADERS });
@@ -55,8 +140,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid widget key' }, { status: 401, headers: CORS_HEADERS });
   }
 
-  if (!Array.isArray(messages) || messages.length === 0) {
-    return NextResponse.json({ error: 'messages is required' }, { status: 400, headers: CORS_HEADERS });
+  const incoming = normaliseMessages(
+    typeof message === 'string'
+      ? [{ role: 'user' as const, content: message.slice(0, MAX_MESSAGE_CHARS) }]
+      : Array.isArray(messages)
+        ? messages
+        : [],
+  );
+
+  if (incoming.length === 0) {
+    return NextResponse.json({ error: 'message is required' }, { status: 400, headers: CORS_HEADERS });
+  }
+  if (incoming[incoming.length - 1].role !== 'user') {
+    return NextResponse.json(
+      { error: 'The last message must be from the visitor' },
+      { status: 400, headers: CORS_HEADERS },
+    );
   }
 
   const ip =
@@ -84,32 +183,57 @@ export async function POST(request: Request) {
     );
   }
 
-  const trimmed = messages
-    .filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
-    .slice(-MAX_TURNS);
+  const visitorKey = typeof sessionId === 'string' && sessionId ? sessionId.slice(0, 120) : null;
 
-  const lastUserMessage = [...trimmed].reverse().find((m) => m.role === 'user');
-  if (!lastUserMessage) {
-    return NextResponse.json(
-      { error: 'The last message must be from the visitor' },
-      { status: 400, headers: CORS_HEADERS },
-    );
+  /*
+   * Reading the thread is best effort.
+   *
+   * If migration 0004 has not been applied yet, or the table is briefly
+   * unreachable, the chat must still answer. Losing conversation history is a
+   * degraded experience; losing the reply to someone who asked a question is a
+   * broken product. So a read failure falls back to the stateless behaviour that
+   * predates threads rather than throwing into the visitor's face.
+   */
+  let stored: Thread | null = null;
+  try {
+    stored = visitorKey ? await store.getThread(clientId, 'web', visitorKey) : null;
+  } catch (err) {
+    console.error('[chat] could not read thread, continuing without history', err);
   }
 
-  const model = selectModel(lastUserMessage.content);
+  const history = stored ? [...stored.messages, ...incoming] : incoming;
 
   try {
     const result = await runAgent({
       client,
-      messages: trimmed,
-      model,
+      messages: trimForModel(history),
+      channel: 'web',
+      leadId: stored?.leadId,
     });
+
+    const nextMessages: ChatMessage[] = [
+      ...history,
+      { role: 'assistant' as const, content: result.reply },
+    ].slice(-MAX_STORED_MESSAGES);
+
+    /*
+     * Persisting must never break the reply. The visitor is looking at a typing
+     * indicator; a failed write should cost us the conversation history, not the
+     * answer to their question.
+     */
+    if (visitorKey) {
+      try {
+        await store.saveThread(threadFor(clientId, visitorKey, stored, nextMessages, result.lead?.id ?? stored?.leadId));
+      } catch (err) {
+        console.error('[chat] could not save thread', err);
+      }
+    }
 
     return NextResponse.json(
       {
         reply: result.reply,
         leadCaptured: result.leadCaptured,
-        model,
+        model: result.model,
       },
       { headers: CORS_HEADERS },
     );
@@ -123,142 +247,22 @@ export async function POST(request: Request) {
   }
 }
 
-type RunResult = { reply: string; leadCaptured: boolean };
-
-/**
- * Runs the tool-use loop. Claude may call capture_lead; we execute it, return the
- * result to the model, and let it write the visitor-facing handoff message.
- * A second capture in the same conversation is a no-op so a visitor cannot
- * create duplicate leads.
- */
-async function runAgent({
-  client,
-  messages,
-  model,
-}: {
-  client: ClientConfig;
-  messages: ChatMessage[];
-  model: string;
-}): Promise<RunResult> {
-  const api = anthropic();
-  const system = buildSystemPrompt(client);
-  const transcript: Anthropic.MessageParam[] = messages.map((m) => ({
-    role: m.role,
-    content: m.content,
-  }));
-
-  let leadCaptured = false;
-
-  for (let turn = 0; turn < 4; turn += 1) {
-    const response = await api.messages.create({
-      model,
-      max_tokens: 1024,
-      system,
-      messages: transcript,
-      tools: [CAPTURE_LEAD_TOOL],
-    });
-
-    const textBlocks = response.content.filter(
-      (block): block is Anthropic.TextBlock => block.type === 'text',
-    );
-    const toolUses = response.content.filter(
-      (block): block is Anthropic.ToolUseBlock => block.type === 'tool_use',
-    );
-
-    if (toolUses.length > 0) {
-      const toolResults: Anthropic.ToolResultBlockParam[] = [];
-
-      for (const toolUse of toolUses) {
-        if (toolUse.name !== 'capture_lead') continue;
-
-        if (leadCaptured) {
-          toolResults.push({
-            type: 'tool_result',
-            tool_use_id: toolUse.id,
-            content: 'This lead was already saved. Confirm the handoff to the visitor.',
-          });
-          continue;
-        }
-
-        const lead = buildLead(toolUse.input, client.id, client.name, messages);
-        await getStore().saveLead(lead);
-
-        // Best effort. If email fails the lead is still stored and visible in
-        // the dashboard, so never let this throw into the visitor flow.
-        sendLeadNotification(lead, client).catch((err) =>
-          console.error('[chat] lead email failed', err),
-        );
-
-        leadCaptured = true;
-        toolResults.push({
-          type: 'tool_result',
-          tool_use_id: toolUse.id,
-          content: `Lead saved with id ${lead.id}. The owner has been notified. Now tell the visitor what happens next.`,
-        });
-      }
-
-      if (toolResults.length === 0) {
-        break;
-      }
-
-      transcript.push({ role: 'assistant', content: response.content as never });
-      transcript.push({ role: 'user', content: toolResults });
-      continue;
-    }
-
-    const reply = textBlocks.map((b) => b.text).join('\n').trim();
-    return { reply: toPlainText(reply) || fallbackReply(client.name), leadCaptured };
-  }
-
-  return { reply: fallbackReply(client.name), leadCaptured };
-}
-
-function buildLead(
-  input: unknown,
+function threadFor(
   clientId: string,
-  clientName: string,
+  visitorKey: string,
+  stored: Thread | null,
   messages: ChatMessage[],
-): Lead {
-  const data = (input ?? {}) as Record<string, unknown>;
-  const urgency = (['emergency', 'soon', 'planning'] as const).includes(data.urgency as Urgency)
-    ? (data.urgency as Urgency)
-    : 'soon';
-
+  leadId?: string,
+): Thread {
+  const now = new Date().toISOString();
   return {
-    id: `lead_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+    id: stored?.id ?? `thread_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
     clientId,
-    clientName,
-    name: String(data.name ?? 'Website visitor').trim() || 'Website visitor',
-    phone: data.phone ? String(data.phone).trim() : undefined,
-    email: data.email ? String(data.email).trim() : undefined,
-    serviceNeeded: String(data.service_needed ?? 'General enquiry').trim(),
-    urgency,
-    notes: data.notes ? String(data.notes).trim() : undefined,
-    transcript: messages,
-    status: 'new',
-    createdAt: new Date().toISOString(),
+    channel: 'web',
+    visitorKey,
+    messages,
+    leadId: leadId ?? stored?.leadId,
+    createdAt: stored?.createdAt ?? now,
+    updatedAt: now,
   };
-}
-
-function fallbackReply(clientName: string): string {
-  return `I hit a snag on my end. You can reach ${clientName} directly and someone will get back to you shortly.`;
-}
-
-/**
- * The widget renders with textContent, so any markdown the model emits shows up
- * as literal asterisks and hashes to the visitor. The system prompt forbids
- * markdown, but this is the guarantee that it never reaches a customer.
- */
-function toPlainText(value: string): string {
-  return value
-    .replace(/```[a-z]*\n?([\s\S]*?)```/g, '$1')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/\*\*\*([^*]+)\*\*\*/g, '$1')
-    .replace(/\*\*([^*]+)\*\*/g, '$1')
-    .replace(/__([^_]+)__/g, '$1')
-    .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1$2')
-    .replace(/^#{1,6}\s+/gm, '')
-    .replace(/^\s{0,3}[-*+]\s+/gm, '- ')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
 }

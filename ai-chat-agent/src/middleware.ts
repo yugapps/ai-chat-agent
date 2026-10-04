@@ -53,8 +53,17 @@ export const config = {
      * Protect everything except Next internals, the public widget endpoints,
      * the login form, and the client portal (which has its own credentials).
      * /api/chat must stay open because the widget calls it from the client's
-     * website with no cookie.
+     * website with no cookie. That also covers its GET, which returns the
+     * client's name and opening message so the widget can render them.
+     *
+     * demo-client.html used to be exempt so the widget could be shown to a
+     * prospect on a public URL. That never actually worked: the page reads
+     * /api/clients to build itself, which is gated, so it rendered "Client not
+     * found" in production. It is an agency tool reached from the console rather
+     * than a client page, and exempting it would let anyone enumerate every
+     * client's knowledge base by guessing slugs. Gated instead. The console link
+     * still works because a same-origin fetch sends the console cookie.
      */
-    '/((?!_next/static|_next/image|favicon.ico|api/chat|api/health|api/console-login|api/portal|console-login|c/|widget.js|demo-client.html).*)',
+    '/((?!_next/static|_next/image|favicon.ico|api/chat|api/health|api/console-login|api/portal|console-login|c/|widget.js).*)',
   ],
 };

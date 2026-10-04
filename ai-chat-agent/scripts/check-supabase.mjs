@@ -98,6 +98,19 @@ async function main() {
   }
   pass('portal_tokens table exists', 'from migration 0003');
 
+  // 4b. Persisted conversation threads, from the fourth migration. Without this
+  // table the chat still answers, it just cannot resume a conversation, which
+  // fails quietly rather than loudly.
+  const { error: threadsError } = await db.from('threads').select('id, channel, visitor_key').limit(1);
+  if (threadsError) {
+    fail(
+      'threads table',
+      `${threadsError.message}\n        Run supabase/migrations/0004_threads.sql, or paste PASTE-0004.sql`,
+    );
+    process.exit(1);
+  }
+  pass('threads table exists', 'from migration 0004');
+
   // 5. Seed data present
   if (!clients?.[0]) {
     warn('Seed client', 'The clients table is empty. Create your first client from the dashboard.');

@@ -3,12 +3,21 @@ import path from 'node:path';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { DEMO_CLIENT } from './demo-clients';
 import { uniqueSlug } from './slug';
-import type { ClientConfig, ClientInput, ClientPatch, Lead, PortalToken, Store } from './types';
+import type {
+  ClientConfig,
+  ClientInput,
+  ClientPatch,
+  Lead,
+  PortalToken,
+  Store,
+  Thread,
+} from './types';
 
 const DATA_DIR = path.join(process.cwd(), '.data');
 const LEADS_FILE = path.join(DATA_DIR, 'leads.json');
 const CLIENTS_FILE = path.join(DATA_DIR, 'clients.json');
 const TOKENS_FILE = path.join(DATA_DIR, 'portal-tokens.json');
+const THREADS_FILE = path.join(DATA_DIR, 'threads.json');
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -55,6 +64,8 @@ const readLeadsFile = () => readJson<Lead[]>(LEADS_FILE, []);
 const writeLeadsFile = (leads: Lead[]) => writeJson(LEADS_FILE, leads);
 const readTokensFile = () => readJson<PortalToken[]>(TOKENS_FILE, []);
 const writeTokensFile = (tokens: PortalToken[]) => writeJson(TOKENS_FILE, tokens);
+const readThreadsFile = () => readJson<Thread[]>(THREADS_FILE, []);
+const writeThreadsFile = (threads: Thread[]) => writeJson(THREADS_FILE, threads);
 
 // Until a real client is created, demo mode shows the bundled sample business.
 // Once anything is saved, the file becomes the source of truth.
@@ -138,7 +149,40 @@ const demoStore: Store = {
     const tokens = await readTokensFile();
     await writeTokensFile(tokens.filter((t) => t.clientId !== id));
 
+    // Transcripts hold names, addresses, and phone numbers, so they are removed
+    // with the client rather than lingering where nobody will clean them up.
+    const threads = await readThreadsFile();
+    await writeThreadsFile(threads.filter((t) => t.clientId !== id));
+
     return { ok: true, leadsRemoved };
+  },
+  async getThread(clientId, channel, visitorKey) {
+    const threads = await readThreadsFile();
+    return (
+      threads.find(
+        (t) => t.clientId === clientId && t.channel === channel && t.visitorKey === visitorKey,
+      ) ?? null
+    );
+  },
+  async saveThread(thread) {
+    const threads = await readThreadsFile();
+    const index = threads.findIndex(
+      (t) =>
+        t.clientId === thread.clientId &&
+        t.channel === thread.channel &&
+        t.visitorKey === thread.visitorKey,
+    );
+    if (index === -1) threads.push(thread);
+    else threads[index] = thread;
+    await writeThreadsFile(threads);
+    return thread;
+  },
+  async getThreads(clientId, limit = 50) {
+    const threads = await readThreadsFile();
+    return threads
+      .filter((t) => t.clientId === clientId)
+      .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))
+      .slice(0, limit);
   },
   async savePortalToken(token) {
     const tokens = pruneTokens(await readTokensFile());
@@ -275,6 +319,54 @@ const supabaseStore: Store = {
 
     return { ok: true, leadsRemoved: leadsRemoved ?? 0 };
   },
+  async getThread(clientId, channel, visitorKey) {
+    const { data, error } = await db()
+      .from('threads')
+      .select('*')
+      .eq('client_id', clientId)
+      .eq('channel', channel)
+      .eq('visitor_key', visitorKey)
+      .maybeSingle();
+    if (error) throw error;
+    return data ? rowToThread(data) : null;
+  },
+  async saveThread(thread) {
+    /*
+     * Upsert on the unique (client_id, channel, visitor_key) index rather than
+     * by primary key. The caller may be creating the row for the first time, and
+     * keying on id would silently insert a new thread every turn instead of
+     * overwriting the one in progress.
+     */
+    const { data, error } = await db()
+      .from('threads')
+      .upsert(
+        {
+          id: thread.id,
+          client_id: thread.clientId,
+          channel: thread.channel,
+          visitor_key: thread.visitorKey,
+          messages: thread.messages,
+          lead_id: thread.leadId ?? null,
+          created_at: thread.createdAt,
+          updated_at: thread.updatedAt,
+        },
+        { onConflict: 'client_id,channel,visitor_key' },
+      )
+      .select()
+      .maybeSingle();
+    if (error) throw error;
+    return data ? rowToThread(data) : thread;
+  },
+  async getThreads(clientId, limit = 50) {
+    const { data, error } = await db()
+      .from('threads')
+      .select('*')
+      .eq('client_id', clientId)
+      .order('updated_at', { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    return (data ?? []).map(rowToThread);
+  },
   async savePortalToken(token) {
     const { error } = await db().from('portal_tokens').insert({
       id: token.id,
@@ -376,6 +468,19 @@ function rowToClient(row: Record<string, unknown>): ClientConfig {
     active: Boolean(row.active),
     portalHash: row.portal_hash ? String(row.portal_hash) : undefined,
     portalEnabled: Boolean(row.portal_enabled),
+  };
+}
+
+function rowToThread(row: Record<string, unknown>): Thread {
+  return {
+    id: String(row.id),
+    clientId: String(row.client_id),
+    channel: (row.channel as Thread['channel']) ?? 'web',
+    visitorKey: String(row.visitor_key ?? ''),
+    messages: (row.messages as Thread['messages']) ?? [],
+    leadId: row.lead_id ? String(row.lead_id) : undefined,
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at),
   };
 }
 
