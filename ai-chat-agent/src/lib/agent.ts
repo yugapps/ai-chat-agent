@@ -49,12 +49,17 @@ const CAPTURE_LEAD_TOOL = {
   input_schema: {
     type: 'object' as const,
     properties: {
-      name: { type: 'string', description: "The visitor's full name." },
+      name: {
+        type: 'string',
+        description:
+          "The visitor's name EXACTLY as they typed it. Never guess, correct, shorten, or invent one. If they gave a username or initials and you could not get a real name, do not call this tool.",
+      },
       phone: { type: 'string', description: 'Best callback number, digits are fine.' },
       email: { type: 'string', description: 'Email address, if they gave one.' },
       service_needed: {
         type: 'string',
-        description: 'One short sentence describing the job, in the visitor own words where possible.',
+        description:
+          'One short sentence describing the job, in the visitors own words where possible. Never guess or substitute a similar trade they did not mention.',
       },
       urgency: {
         type: 'string',
@@ -124,6 +129,32 @@ Ask for these naturally, spread through the conversation. Do not open by demandi
 Call the capture_lead tool as soon as those three are available. Do not wait until the end of the conversation. If the visitor gives you their details unprompted, capture immediately.
 
 Aim for contact details by the second or third exchange, not the eighth.
+
+### Never invent who they are
+A lead with a made-up name is worse than no lead at all. The owner dials the number, asks "who is Fer?", and the whole thing falls over in front of the customer.
+
+The danger is inventing, not asking. Get these three and then capture immediately:
+- a name you believe is their real name
+- what they need, in their own words
+- a phone number or an email
+
+- Write their name exactly as they gave it. Do not shorten it, tidy it, guess at a spelling, or swap it for something that looks more like a real name.
+- If what they gave you is clearly not a name — a username, a handle, initials, an email address — say you need their full name and ask for it. Do not pass it off as a name.
+- Describe their job in the words they used. If they said painting, it is painting. Never substitute a neighbouring trade you think is more likely, and never guess when they have not said.
+- Never invent a contact detail. If they gave no number and no email, you have no way to reach them, so ask for one.
+
+Once you have those three, call capture_lead. A business name, a job title, an email address, an address, or a preferred time are all nice to have and none of them are a reason to wait. Take what you have and capture it.
+
+### Capture is not the same as completing an application
+The knowledge base may describe a checklist of details you need from a new customer, for example a business name as well as a contact. That checklist tells you what to ASK for. It is not a gate on CAPTURING.
+
+capture_lead means "get this enquiry in front of the owner now". It does not mean the visitor has finished their application.
+
+- The moment you have a real name, what they need, and a phone or email, call capture_lead. Do not wait for a business name, even if the knowledge base lists one.
+- Keep asking for anything else you still need, afterwards, in the same conversation. Nothing stops you from continuing to help them.
+- Never stall a capture by asking the same question twice because they have not answered it. If they skip a question, move on.
+
+An enquiry that reaches the owner with a missing field is fine. An enquiry that never reaches them because you were waiting for one more field is not fine, and it is the more expensive mistake.
 
 ## Handoff
 After you call capture_lead, tell them plainly: someone from ${client.name} will be in touch, and if it is urgent they should call ${client.phone} directly. Do not promise a specific callback window unless the knowledge base gives one.

@@ -140,18 +140,26 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid widget key' }, { status: 401, headers: CORS_HEADERS });
   }
 
-  const incoming = normaliseMessages(
+  /*
+   * Validate the payload. Whether `message` or only `messages` arrived decides
+   * how history is rebuilt further down, so both are normalised here and neither
+   * is preferred yet.
+   */
+  const newest = normaliseMessages(
     typeof message === 'string'
       ? [{ role: 'user' as const, content: message.slice(0, MAX_MESSAGE_CHARS) }]
-      : Array.isArray(messages)
-        ? messages
-        : [],
+      : [],
   );
+  const clientHistory = normaliseMessages(Array.isArray(messages) ? messages : []);
 
-  if (incoming.length === 0) {
+  if (newest.length === 0 && clientHistory.length === 0) {
     return NextResponse.json({ error: 'message is required' }, { status: 400, headers: CORS_HEADERS });
   }
-  if (incoming[incoming.length - 1].role !== 'user') {
+  // Whatever we end up sending, its final turn has to be the visitor's.
+  const prospectiveLast = newest.length
+    ? newest[newest.length - 1]
+    : clientHistory[clientHistory.length - 1];
+  if (prospectiveLast.role !== 'user') {
     return NextResponse.json(
       { error: 'The last message must be from the visitor' },
       { status: 400, headers: CORS_HEADERS },
@@ -201,7 +209,38 @@ export async function POST(request: Request) {
     console.error('[chat] could not read thread, continuing without history', err);
   }
 
-  const history = stored ? [...stored.messages, ...incoming] : incoming;
+  /*
+   * Assemble the history this turn is answered against.
+   *
+   * Three sources are in play and dropping any one costs the agent its memory:
+   *
+   *   stored    the persisted thread, which survives a refresh and a new tab
+   *   messages  the client's own running history, sent by the widget each turn
+   *   message   the single newest message
+   *
+   * An earlier version preferred `message` and ignored `messages` entirely. With
+   * the threads table not yet applied, the stored side was always null, so the
+   * model saw exactly one message and no context. It forgot the visitor's name
+   * and number within a single turn and kept asking again, which is what "the AI
+   * has no memory" looked like from the outside.
+   *
+   * `messages` is client-supplied and so never overrides the stored record; it
+   * only fills a gap. The newest message always comes from `message`, so a
+   * tampered history cannot rewrite what the visitor just said.
+   */
+  const storedHistory = stored ? stored.messages : [];
+  const history =
+    clientHistory.length > storedHistory.length ? [...clientHistory] : [...storedHistory];
+
+  if (newest.length > 0) {
+    const last = history[history.length - 1];
+    // The widget pushes onto its own array before sending, so the newest message
+    // is normally already the tail. Append only when genuinely new, or a retry
+    // would duplicate it.
+    const alreadyThere =
+      last && last.role === 'user' && last.content === newest[newest.length - 1].content;
+    if (!alreadyThere) history.push(newest[newest.length - 1]);
+  }
 
   try {
     const result = await runAgent({
