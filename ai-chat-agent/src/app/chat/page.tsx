@@ -129,7 +129,7 @@ export default function ChatProductPage() {
               Shut the stopcock under the sink if you can reach it safely. I will get someone
               out. Can I take your name and a number to call you on?
             </div>
-            <div className="lp-bubble is-user">Sam Okafor, 07700 900 812.</div>
+            <div className="lp-bubble is-user">Sam Okafor, (347) 555-0148.</div>
             <div className="lp-bubble is-agent">
               That is saved and someone will call you. If it is still spreading, call the office
               directly on (201) 555-0184 and say it is urgent.

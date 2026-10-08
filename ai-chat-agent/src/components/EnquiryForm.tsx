@@ -79,7 +79,7 @@ export default function EnquiryForm() {
             id="p-area"
             value={values.area}
             onChange={set('area')}
-            placeholder="Newark, Nottingham and surrounding"
+            placeholder="Queens, Brooklyn and the Bronx"
           />
         </div>
         <div className="field field-full">

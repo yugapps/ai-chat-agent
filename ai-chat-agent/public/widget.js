@@ -32,7 +32,7 @@
 
   // Bump this whenever the widget changes, so you can tell which build a
   // client is actually running.
-  var WIDGET_VERSION = '2026-10-04.1';
+  var WIDGET_VERSION = '2026-10-08.1';
   var REQUEST_TIMEOUT_MS = 15000;
 
   var state = {
@@ -55,10 +55,23 @@
     "Hi there. Ask me anything about the job, the area we cover, or our hours. " +
     'If you would like a quote, I can take your details and have someone call you back.';
 
+  /*
+   * Starter questions.
+   *
+   * These used to be "Do you cover my area? / How much does a quote cost? / I
+   * need help with my panel". The third one is written for an electrician and
+   * appeared verbatim on a website agency's widget, which looked like the wrong
+   * business had been installed.
+   *
+   * Kept generic on purpose. Every client shares this one widget, so anything
+   * specific to a trade is wrong somewhere. Deriving them from the client's own
+   * FAQs would be better, and is the obvious next step; until then these three
+   * have to be true of any business on the platform.
+   */
   var SUGGESTIONS = [
-    'Do you cover my area?',
-    'How much does a quote cost?',
-    'I need help with my panel',
+    'How much does it cost?',
+    'How quickly can you start?',
+    'What happens next?',
   ];
 
   var host = document.createElement('div');
@@ -153,12 +166,16 @@
    * Paints the stored transcript, or the greeting if there is not one yet.
    *
    * Called on every open rather than just the first, because the resume request
-   * can finish after the panel is already showing. `state.messages.length` is
-   * the guard against painting twice: if anything is already in there, the log
-   * has been filled and there is nothing to do.
+   * can finish after the panel is already showing.
+   *
+   * The guard is the DOM, not state.messages. The opening greeting is a
+   * display-only bubble that is deliberately never pushed onto state.messages,
+   * so a state-based guard could not tell it had already been painted, and the
+   * greeting was rendered twice: once on open and again 220ms later.
    */
   function paintRestored() {
-    if (state.messages.length > 0) return;
+    if (log.childElementCount > 0) return;
+
     if (restored && restored.length) {
       for (var i = 0; i < restored.length; i++) {
         var entry = restored[i];

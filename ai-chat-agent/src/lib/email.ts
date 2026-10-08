@@ -67,7 +67,7 @@ export async function sendLeadNotification(lead: Lead, client: ClientConfig): Pr
  */
 export async function notifyProspect(prospect: Prospect): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
-  const to = process.env.LEADS_TO_EMAIL || 'hello@goodinfluencemarketing.com';
+  const to = process.env.LEADS_TO_EMAIL || 'info@goodinfluencemarketing.com';
 
   if (!apiKey) {
     console.info(
