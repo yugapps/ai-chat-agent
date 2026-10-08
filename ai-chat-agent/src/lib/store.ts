@@ -9,6 +9,7 @@ import type {
   ClientPatch,
   Lead,
   PortalToken,
+  Prospect,
   Store,
   Thread,
 } from './types';
@@ -18,6 +19,7 @@ const LEADS_FILE = path.join(DATA_DIR, 'leads.json');
 const CLIENTS_FILE = path.join(DATA_DIR, 'clients.json');
 const TOKENS_FILE = path.join(DATA_DIR, 'portal-tokens.json');
 const THREADS_FILE = path.join(DATA_DIR, 'threads.json');
+const PROSPECTS_FILE = path.join(DATA_DIR, 'prospects.json');
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -66,6 +68,8 @@ const readTokensFile = () => readJson<PortalToken[]>(TOKENS_FILE, []);
 const writeTokensFile = (tokens: PortalToken[]) => writeJson(TOKENS_FILE, tokens);
 const readThreadsFile = () => readJson<Thread[]>(THREADS_FILE, []);
 const writeThreadsFile = (threads: Thread[]) => writeJson(THREADS_FILE, threads);
+const readProspectsFile = () => readJson<Prospect[]>(PROSPECTS_FILE, []);
+const writeProspectsFile = (p: Prospect[]) => writeJson(PROSPECTS_FILE, p);
 
 // Until a real client is created, demo mode shows the bundled sample business.
 // Once anything is saved, the file becomes the source of truth.
@@ -183,6 +187,15 @@ const demoStore: Store = {
       .filter((t) => t.clientId === clientId)
       .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))
       .slice(0, limit);
+  },
+  async saveProspect(prospect) {
+    const prospects = await readProspectsFile();
+    prospects.unshift(prospect);
+    await writeProspectsFile(prospects);
+  },
+  async getProspects(source, limit = 100) {
+    const prospects = await readProspectsFile();
+    return (source ? prospects.filter((p) => p.source === source) : prospects).slice(0, limit);
   },
   async savePortalToken(token) {
     const tokens = pruneTokens(await readTokensFile());
@@ -366,6 +379,43 @@ const supabaseStore: Store = {
       .limit(limit);
     if (error) throw error;
     return (data ?? []).map(rowToThread);
+  },
+  async saveProspect(prospect) {
+    const { error } = await db().from('prospects').insert({
+      id: prospect.id,
+      name: prospect.name,
+      business: prospect.business ?? null,
+      email: prospect.email ?? null,
+      phone: prospect.phone ?? null,
+      area: prospect.area ?? null,
+      message: prospect.message ?? null,
+      source: prospect.source,
+      status: prospect.status,
+      created_at: prospect.createdAt,
+    });
+    if (error) throw error;
+  },
+  async getProspects(source, limit = 100) {
+    let query = db()
+      .from('prospects')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (source) query = query.eq('source', source);
+    const { data, error } = await query;
+    if (error) throw error;
+    return (data ?? []).map((row) => ({
+      id: String(row.id),
+      name: String(row.name ?? ''),
+      business: row.business ? String(row.business) : undefined,
+      email: row.email ? String(row.email) : undefined,
+      phone: row.phone ? String(row.phone) : undefined,
+      area: row.area ? String(row.area) : undefined,
+      message: row.message ? String(row.message) : undefined,
+      source: String(row.source ?? 'website'),
+      status: String(row.status ?? 'new'),
+      createdAt: String(row.created_at),
+    }));
   },
   async savePortalToken(token) {
     const { error } = await db().from('portal_tokens').insert({

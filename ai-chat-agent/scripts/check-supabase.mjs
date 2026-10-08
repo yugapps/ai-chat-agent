@@ -111,6 +111,20 @@ async function main() {
   }
   pass('threads table exists', 'from migration 0004');
 
+  // 4c. Prospects, from the fifth migration. Without it the public /chat page
+  // still renders and the form still validates, but every enquiry fails with a
+  // 500 the visitor sees as "something went wrong". Quiet enough to miss, so
+  // warn rather than hard-fail: nothing else in the app depends on it.
+  const { error: prospectsError } = await db().from('prospects').select('id, source').limit(1);
+  if (prospectsError) {
+    warn(
+      'prospects table',
+      `${prospectsError.message}\n        Run supabase/migrations/0005_prospects.sql, or paste PASTE-0005.sql.\n        The /chat page is public but its form cannot save until this is applied.`,
+    );
+  } else {
+    pass('prospects table exists', 'from migration 0005');
+  }
+
   // 5. Seed data present
   if (!clients?.[0]) {
     warn('Seed client', 'The clients table is empty. Create your first client from the dashboard.');

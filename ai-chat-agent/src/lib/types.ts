@@ -120,6 +120,27 @@ export type PortalToken = {
   createdAt: string;
 };
 
+/**
+ * A sales enquiry from a public marketing page.
+ *
+ * Separate from Lead on purpose: leads belong to a paying client and become the
+ * client's own data, whereas a prospect has no client yet. Conflating them would
+ * either invent client records for people who never buy anything, or lose the
+ * enquiries entirely.
+ */
+export type Prospect = {
+  id: string;
+  name: string;
+  business?: string;
+  email?: string;
+  phone?: string;
+  area?: string;
+  message?: string;
+  source: string;
+  status: string;
+  createdAt: string;
+};
+
 export type Store = {
   mode: 'supabase' | 'demo';
   getClients(): Promise<ClientConfig[]>;
@@ -135,6 +156,8 @@ export type Store = {
   getThread(clientId: string, channel: Channel, visitorKey: string): Promise<Thread | null>;
   saveThread(thread: Thread): Promise<Thread>;
   getThreads(clientId: string, limit?: number): Promise<Thread[]>;
+  saveProspect(prospect: Prospect): Promise<void>;
+  getProspects(source?: string, limit?: number): Promise<Prospect[]>;
   savePortalToken(token: PortalToken): Promise<void>;
   consumePortalToken(id: string): Promise<PortalToken | null>;
   countPortalTokens(clientId: string): Promise<number>;

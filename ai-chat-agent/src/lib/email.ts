@@ -1,5 +1,5 @@
 import { Resend } from 'resend';
-import type { ClientConfig, Lead } from './types';
+import type { ClientConfig, Lead, Prospect } from './types';
 
 const URGENCY_LABEL: Record<Lead['urgency'], string> = {
   emergency: 'EMERGENCY - call them now',
@@ -53,6 +53,49 @@ export async function sendLeadNotification(lead: Lead, client: ClientConfig): Pr
         <div style="background:#f6f2e9;border-radius:10px;padding:16px;font-size:14px;line-height:1.6">${transcriptHtml}</div>
 
         <p style="margin-top:28px"><a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}" style="display:inline-block;background:#1d2924;color:#f6f2e9;padding:12px 18px;border-radius:6px;text-decoration:none;font-weight:700">Open dashboard</a></p>
+      </div>
+    `,
+  });
+}
+
+/**
+ * Emails a sales enquiry from a public page.
+ *
+ * Separate from sendLeadNotification because a prospect has no client yet, so
+ * there is no client to send to and no dashboard to link. Goes to
+ * LEADS_TO_EMAIL, falling back to the agency address.
+ */
+export async function notifyProspect(prospect: Prospect): Promise<void> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const to = process.env.LEADS_TO_EMAIL || 'hello@goodinfluencemarketing.com';
+
+  if (!apiKey) {
+    console.info(
+      `[prospect:${prospect.id}] ${prospect.name}${prospect.business ? ` (${prospect.business})` : ''} - ${prospect.phone ?? prospect.email} - ${prospect.area ?? 'area not given'}`,
+    );
+    return;
+  }
+
+  const resend = new Resend(apiKey);
+  const from = process.env.LEADS_FROM_EMAIL || 'leads@goodinfluence.com';
+
+  await resend.emails.send({
+    from,
+    to,
+    subject: `Website enquiry | ${prospect.name}${prospect.business ? ` | ${prospect.business}` : ''}`,
+    html: `
+      <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:620px;margin:0 auto;color:#1d2924">
+        <p style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#c4552a">New enquiry from ${escapeHtml(prospect.source)}</p>
+        <h1 style="font-size:26px;margin:8px 0 4px">${escapeHtml(prospect.name)}</h1>
+        ${prospect.business ? `<p style="margin:0 0 20px;color:#4a5b54">${escapeHtml(prospect.business)}</p>` : '<div style="height:20px"></div>'}
+
+        <table style="width:100%;border-collapse:collapse;margin-bottom:24px">
+          <tr><td style="padding:8px 0;border-top:1px solid #e3ded3;color:#6b7a74">Phone</td><td style="padding:8px 0;border-top:1px solid #e3ded3">${prospect.phone ? `<a href="tel:${prospect.phone.replace(/[^\d+]/g, '')}">${escapeHtml(prospect.phone)}</a>` : 'not given'}</td></tr>
+          <tr><td style="padding:8px 0;border-top:1px solid #e3ded3;color:#6b7a74">Email</td><td style="padding:8px 0;border-top:1px solid #e3ded3">${prospect.email ? `<a href="mailto:${escapeHtml(prospect.email)}">${escapeHtml(prospect.email)}</a>` : 'not given'}</td></tr>
+          <tr><td style="padding:8px 0;border-top:1px solid #e3ded3;color:#6b7a74">Area</td><td style="padding:8px 0;border-top:1px solid #e3ded3">${escapeHtml(prospect.area ?? 'not given')}</td></tr>
+        </table>
+
+        ${prospect.message ? `<h2 style="font-size:15px;margin:0 0 10px">What they said</h2><div style="background:#f6f2e9;border-radius:10px;padding:16px;font-size:14px;line-height:1.6">${escapeHtml(prospect.message)}</div>` : ''}
       </div>
     `,
   });

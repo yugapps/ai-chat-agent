@@ -63,7 +63,12 @@ export const config = {
      * than a client page, and exempting it would let anyone enumerate every
      * client's knowledge base by guessing slugs. Gated instead. The console link
      * still works because a same-origin fetch sends the console cookie.
+     *
+     * /chat is the public product page and /api/prospects takes its enquiries.
+     * Both have to be reachable by strangers, which is the entire point of them.
+     * The prospects endpoint carries its own defences: a honeypot field, a rate
+     * limit per IP, and a length cap on every field.
      */
-    '/((?!_next/static|_next/image|favicon.ico|api/chat|api/health|api/console-login|api/portal|console-login|c/|widget.js).*)',
+    '/((?!_next/static|_next/image|favicon.ico|api/chat|api/health|api/console-login|api/portal|api/prospects|chat|console-login|c/|widget.js).*)',
   ],
 };

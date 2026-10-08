@@ -10,6 +10,17 @@
   --blue: oklch(0.55 0.15 242);
   --display: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif;
   --body: 'Manrope', 'Helvetica Neue', sans-serif;
+
+  /* Shape and depth.
+     The marketing pages were built alongside a separate stylesheet that defined
+     these and never imported it, so any style referencing them was silently
+     falling back to nothing: no rounded corners, no shadow. Defined here so
+     both the console and the public pages resolve them. */
+  --radius-sm: 0.45rem;
+  --radius-md: 0.85rem;
+  --radius-lg: 1.35rem;
+  --shadow-deep: 0 1.5rem 3rem oklch(0.14 0.04 155 / 0.16);
+  --lime-soft: oklch(0.93 0.1 122);
 }
 
 * {
@@ -1127,5 +1138,409 @@ details.transcript summary {
 
   .lead-row.is-head {
     display: none;
+  }
+}
+
+/* ==========================================================================
+   Public product page (/chat)
+
+   Scoped under .lp so nothing here can leak into the console or the client
+   portal, which use .shell and .portal-shell. The palette is the same set of
+   tokens the rest of the app uses, so this reads as the same product.
+   ========================================================================== */
+
+.lp {
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/*
+ * Colour for links inside the page.
+ *
+ * Deliberately NOT a blanket `.lp a { color: inherit }`. That selector is more
+ * specific than `.btn-primary`, so every primary button rendered dark text on a
+ * dark background and looked like an empty rectangle. Set per class here so
+ * button styling keeps winning.
+ */
+.lp .brand {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.lp .btn {
+  text-decoration: none;
+}
+
+.lp-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 1.25rem 1.5rem;
+}
+
+.lp-main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 1.5rem 5rem;
+}
+
+/* hero ------------------------------------------------------------------ */
+
+.lp-hero {
+  padding: 3rem 0 4rem;
+  max-width: 46rem;
+}
+
+.lp-eyebrow {
+  margin: 0 0 1rem;
+  color: var(--ink-faint);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.lp-hero h1 {
+  margin: 0 0 1.25rem;
+  font-family: var(--display);
+  font-size: clamp(2.4rem, 6vw, 4.1rem);
+  font-weight: 800;
+  line-height: 1.03;
+  letter-spacing: -0.035em;
+}
+
+.lp-hero h1 em {
+  font-style: normal;
+  color: var(--coral);
+}
+
+.lp-lede {
+  max-width: 38rem;
+  margin: 0 0 2rem;
+  color: var(--ink-soft);
+  font-size: 1.15rem;
+  line-height: 1.6;
+}
+
+.lp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-bottom: 1rem;
+}
+
+.lp-fineprint {
+  margin: 0 0 2.5rem;
+  color: var(--ink-faint);
+  font-size: 0.85rem;
+}
+
+/* The example conversation. Faking a transcript is the clearest way to show
+   what the product does, and it costs no image weight. */
+.lp-transcript {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-deep);
+}
+
+.lp-bubble {
+  max-width: 78%;
+  padding: 0.75rem 1rem;
+  border-radius: 1.1rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.lp-bubble.is-agent {
+  align-self: flex-start;
+  background: var(--lime-soft);
+  border-bottom-left-radius: 0.3rem;
+}
+
+.lp-bubble.is-user {
+  align-self: flex-end;
+  background: var(--ink);
+  color: var(--paper);
+  border-bottom-right-radius: 0.3rem;
+}
+
+/* sections -------------------------------------------------------------- */
+
+.lp-section {
+  padding: 4rem 0;
+}
+
+.lp-section-alt {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.lp-section h2 {
+  margin: 0 0 2rem;
+  font-family: var(--display);
+  font-size: clamp(1.7rem, 3.4vw, 2.4rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  max-width: 34rem;
+}
+
+.lp-cards {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+}
+
+.lp-card {
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+
+.lp-card h3 {
+  margin: 0 0 0.6rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.lp-card p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
+/* steps ----------------------------------------------------------------- */
+
+.lp-steps {
+  display: grid;
+  gap: 1.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.lp-steps li {
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.lp-step-n {
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--coral);
+  line-height: 1;
+}
+
+.lp-steps h3 {
+  margin: 0 0 0.45rem;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.lp-steps p {
+  margin: 0;
+  max-width: 44rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+
+/* honesty callout ------------------------------------------------------- */
+
+.lp-callout {
+  max-width: 44rem;
+  padding: 2rem;
+  border-left: 4px solid var(--coral);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--paper);
+}
+
+.lp-callout h2 {
+  margin-bottom: 1rem;
+}
+
+.lp-callout p {
+  margin: 0 0 1rem;
+  color: var(--ink-soft);
+  line-height: 1.7;
+}
+
+.lp-callout p:last-child {
+  margin-bottom: 0;
+}
+
+/* faq ------------------------------------------------------------------- */
+
+.lp-faqs {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 46rem;
+}
+
+.lp-faqs details {
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+
+.lp-faqs summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.lp-faqs summary:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: 3px;
+}
+
+.lp-faqs details p {
+  margin: 0.85rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.93rem;
+  line-height: 1.7;
+}
+
+/* enquiry --------------------------------------------------------------- */
+
+.lp-enquiry-wrap {
+  display: grid;
+  gap: 2.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.lp-enquiry-copy p {
+  margin: 0 0 1.25rem;
+  color: var(--ink-soft);
+  line-height: 1.7;
+  max-width: 30rem;
+}
+
+.lp-ticks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.lp-ticks li {
+  position: relative;
+  padding-left: 1.6rem;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+.lp-ticks li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  color: var(--lime);
+  font-weight: 900;
+  /* The tick is a glyph in a light green on cream, which fails contrast as
+     text. It is decorative next to a readable label, so it is marked as such
+     rather than recoloured into something that fights the palette. */
+  -webkit-text-fill-color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--lime);
+  text-decoration-thickness: 2px;
+}
+
+.enquiry {
+  padding: 1.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  box-shadow: var(--shadow-deep);
+}
+
+.enquiry-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  margin-bottom: 1.25rem;
+}
+
+.field-optional {
+  color: var(--ink-faint);
+  font-weight: 500;
+  font-size: 0.8rem;
+}
+
+.enquiry-note {
+  margin: 0.9rem 0 0;
+  color: var(--ink-faint);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+/* Honeypot. Off-screen rather than display:none: bots skip hidden inputs, and
+   this keeps it out of the accessibility tree and the tab order. */
+.hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* footer ---------------------------------------------------------------- */
+
+.lp-footer {
+  padding: 2rem 1.5rem;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  text-align: center;
+  color: var(--ink-faint);
+  font-size: 0.85rem;
+}
+
+.lp-footer a {
+  color: var(--ink-soft);
+}
+
+@media (min-width: 62rem) {
+  .lp-enquiry-wrap {
+    grid-template-columns: 1fr 1.1fr;
+  }
+}
+
+@media (max-width: 40rem) {
+  .lp-bubble {
+    max-width: 88%;
+  }
+  .lp-steps li {
+    grid-template-columns: 2.25rem 1fr;
+    gap: 0.9rem;
+  }
+  .lp-hero {
+    padding: 2rem 0 3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp * {
+    transition: none !important;
+    animation: none !important;
   }
 }
