@@ -1,0 +1,327 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+
+/**
+ * Indice navegable de referencias.
+ *
+ * El payload que viaja al navegador es deliberadamente corto: con 1.907
+ * fichas, mandar la ficha completa en cada prop seria varios megabytes.
+ * Aqui solo viaja lo necesario para filtrar y para pintar la tarjeta; el
+ * resto vive en la pagina de cada referencia.
+ */
+
+export type IndexItem = {
+  id: string;
+  ref: string;
+  name: string;
+  slug: string;
+  house: string;
+  houseSlug: string;
+  line: string;
+  lineSlug: string;
+  movement: string;
+  caseSize: string;
+  caseMaterial: string;
+  cover: string;
+  extra: number;
+};
+
+type Sort = "relevancia" | "nombre" | "tamano" | "movimiento";
+
+const SORTS: { id: Sort; label: string }[] = [
+  { id: "relevancia", label: "Orden del indice" },
+  { id: "nombre", label: "Nombre A-Z" },
+  { id: "tamano", label: "Tamano de caja" },
+  { id: "movimiento", label: "Movimiento" },
+];
+
+const select =
+  "w-full appearance-none border border-brass/20 bg-ink-2 px-4 py-3 text-sm text-bone outline-none transition-colors focus:border-brass/60";
+
+export function ReferenceIndex({
+  items,
+  houses,
+  lines,
+  movements,
+  sizes,
+}: {
+  items: IndexItem[];
+  houses: { name: string; slug: string }[];
+  lines: { name: string; slug: string; houseSlug: string }[];
+  movements: string[];
+  sizes: string[];
+}) {
+  const [q, setQ] = useState("");
+  const [house, setHouse] = useState("todas");
+  const [line, setLine] = useState("todas");
+  const [movement, setMovement] = useState("todos");
+  const [size, setSize] = useState("todos");
+  const [sort, setSort] = useState<Sort>("relevancia");
+
+  const lineNames = useMemo(() => {
+    const m = new Map(lines.map((l) => [l.slug, l.name]));
+    return m;
+  }, [lines]);
+
+  const filtered = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    const out = items.filter((it) => {
+      if (house !== "todas" && it.houseSlug !== house) return false;
+      if (line !== "todas" && it.lineSlug !== line) return false;
+      if (movement !== "todos" && it.movement !== movement) return false;
+      if (size !== "todos" && it.caseSize !== size) return false;
+      if (!needle) return true;
+      return (
+        it.name.toLowerCase().includes(needle) ||
+        it.ref.toLowerCase().includes(needle) ||
+        it.house.toLowerCase().includes(needle) ||
+        it.line.toLowerCase().includes(needle) ||
+        it.movement.toLowerCase().includes(needle)
+      );
+    });
+
+    if (sort === "nombre") {
+      return [...out].sort((a, b) => a.name.localeCompare(b.name, "es"));
+    }
+    if (sort === "tamano") {
+      return [...out].sort(
+        (a, b) => parseFloat(a.caseSize || "0") - parseFloat(b.caseSize || "0"),
+      );
+    }
+    if (sort === "movimiento") {
+      return [...out].sort((a, b) => a.movement.localeCompare(b.movement, "es"));
+    }
+    return out;
+  }, [items, q, house, line, movement, size, sort]);
+
+  const reset = () => {
+    setQ("");
+    setHouse("todas");
+    setLine("todas");
+    setMovement("todos");
+    setSize("todos");
+    setSort("relevancia");
+  };
+
+  const active =
+    q || house !== "todas" || line !== "todas" || movement !== "todos" || size !== "todos";
+
+  const lineOptions = useMemo(
+    () =>
+      lines
+        .filter((l) => house === "todas" || l.houseSlug === house)
+        .sort((a, b) => a.name.localeCompare(b.name, "es")),
+    [lines, house],
+  );
+
+  const limit = 240;
+
+  return (
+    <div>
+      <div className="panel sticky top-[105px] z-30 mb-10 p-5 backdrop-blur-md">
+        <div className="grid gap-4 lg:grid-cols-[1.5fr_repeat(4,1fr)_1fr]">
+          <div className="relative">
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Buscar modelo, referencia, casa o linea…"
+              aria-label="Buscar referencias"
+              className={`${select} pl-10`}
+            />
+            <svg
+              viewBox="0 0 24 24"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-brass-soft"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+          </div>
+
+          <select
+            value={house}
+            onChange={(e) => {
+              setHouse(e.target.value);
+              setLine("todas");
+            }}
+            aria-label="Filtrar por casa"
+            className={select}
+          >
+            <option value="todas">Todas las casas</option>
+            {houses.map((h) => (
+              <option key={h.slug} value={h.slug}>
+                {h.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={line}
+            onChange={(e) => setLine(e.target.value)}
+            aria-label="Filtrar por linea"
+            className={select}
+          >
+            <option value="todas">Todas las lineas</option>
+            {lineOptions.map((l) => (
+              <option key={l.slug} value={l.slug}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={movement}
+            onChange={(e) => setMovement(e.target.value)}
+            aria-label="Filtrar por movimiento"
+            className={select}
+          >
+            <option value="todos">Todo movimiento</option>
+            {movements.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={size}
+            onChange={(e) => setSize(e.target.value)}
+            aria-label="Filtrar por tamano de caja"
+            className={select}
+          >
+            <option value="todos">Todo tamano</option>
+            {sizes.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as Sort)}
+            aria-label="Ordenar"
+            className={select}
+          >
+            {SORTS.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-brass/10 pt-4">
+          <p className="font-mono text-xs text-muted">
+            {filtered.length.toLocaleString("es-CO")}{" "}
+            {filtered.length === 1 ? "referencia" : "referencias"}
+            {active ? " con filtro" : " en el indice"}
+            {line !== "todas" && lineNames.has(line) ? ` · ${lineNames.get(line)}` : ""}
+          </p>
+          {active && (
+            <button
+              type="button"
+              onClick={reset}
+              className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brass transition-colors hover:text-bone"
+            >
+              Limpiar filtros
+            </button>
+          )}
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="panel px-6 py-20 text-center">
+          <p className="font-display text-2xl text-bone">Nada coincide con esa busqueda.</p>
+          <p className="mt-3 text-sm text-muted">
+            Prueba con otro termino, o quita algun filtro.
+          </p>
+          <button type="button" onClick={reset} className="btn btn-ghost mt-7 text-[11px]">
+            Ver todo el indice
+          </button>
+        </div>
+      ) : (
+        <>
+          <h2 className="sr-only">Referencias del indice</h2>
+          <div className="stagger grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filtered.slice(0, limit).map((it, i) => (
+              <article
+                key={it.id}
+                className="group panel panel-hover flex flex-col"
+                style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }}
+              >
+                {/* El enlace de la foto no lleva texto visible dentro: el
+                    nombre accesible sale del alt de la imagen. La etiqueta
+                    superpuesta va fuera del enlace para que el texto que se
+                    ve coincida con el nombre accesible. */}
+                <div className="relative">
+                  <Link
+                    href={`/referencia/${it.slug}/`}
+                    className="block aspect-[4/5] overflow-hidden bg-ink-2"
+                  >
+                    {it.cover ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={it.cover}
+                        alt={`${it.name} — ${it.house}`}
+                        loading={i < 8 ? "eager" : "lazy"}
+                        decoding="async"
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.05]"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center font-display text-4xl text-brass-soft/30">
+                        {it.house.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                  </Link>
+
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-ink via-ink/70 to-transparent p-3 pt-10"
+                  >
+                    <span className="eyebrow text-[9px] text-brass">{it.house}</span>
+                    <span className="font-mono text-[10px] text-bone-dim">{it.caseSize}</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-1 flex-col gap-2 p-4">
+                  <p className="truncate text-[10px] uppercase tracking-[0.14em] text-muted">
+                    {it.line}
+                  </p>
+                  <h3 className="font-display text-base leading-tight text-bone">
+                    <Link href={`/referencia/${it.slug}/`} className="hover:text-brass">
+                      {it.name}
+                    </Link>
+                  </h3>
+                  <dl className="mt-auto grid grid-cols-2 gap-x-3 border-t border-brass/10 pt-3 text-[10px]">
+                    <div>
+                      <dt className="text-muted">Movimiento</dt>
+                      <dd className="truncate text-bone-dim">{it.movement}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted">Fotos</dt>
+                      <dd className="text-bone-dim">{it.extra}</dd>
+                    </div>
+                  </dl>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {filtered.length > limit && (
+            <p className="mt-10 text-center font-mono text-xs text-muted">
+              Mostrando {limit} de {filtered.length.toLocaleString("es-CO")}. Afina los
+              filtros para ver el resto.
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

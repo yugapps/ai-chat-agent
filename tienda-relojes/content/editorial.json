@@ -1,0 +1,732 @@
+{
+  "_nota": "Contenido editorial de la biblioteca. Explica que resuelve cada casa y cada linea, por que existe y que mirar en cada referencia. Material de estudio de la biblioteca.",
+  "houses": {
+    "rolex": {
+      "summary": "La casa que fijo el estandar del buceo comercial y el de la correa de acero. Su tecnica central es la caja Oyster, con corona y tapa de fondo roscadas que sellan el movimiento contra el agua y el polvo. Su lenguaje de esfera se lee de un vistazo.",
+      "era": "1905 - hoy",
+      "signature": [
+        "Caja Oyster con corona y fondo roscados",
+        "Agujas Mercedes, con el aro en la punta",
+        "Lente Cyclops sobre la ventanilla de la fecha",
+        "Cronometro superlativo: de menos 2 a mas 2 segundos al dia"
+      ]
+    },
+    "omega": {
+      "summary": "Casa suiza de Le Locle con una obsesion documentada: que el reloj no lo fuerce. Su aporte tecnico mas importante fue el escapement Co-Axial, que sustituyo el rubi por silicio y permitio revisionar el reloj cada cinco o seis años. El calibre 8500 de tres ruedas es la base de la familia Seamaster.",
+      "era": "1848 - hoy",
+      "signature": [
+        "Escapement Co-Axial con tres ruedas de escape en serie",
+        "Calibre 8500 con corona y conmutadores de moviente",
+        "Certificacion Master Chronometer de ocho dias",
+        "Indices pegados al disco de minutos, con base.times"
+      ]
+    },
+    "cartier": {
+      "summary": "Parisina de joyeria mas que de relojería. Cartier no compite por el cronometro: compite por la forma. Sus relojes llevan la firma del joyero, con piedras, oro pulido y biseles de remaches, y una tipologia de caja pequena, plana y rectangular.",
+      "era": "1847 - hoy",
+      "signature": [
+        "Caja plana con el perimetro tallado a mano",
+        "Corona de cabujon, a veces con gema azul",
+        "Indices en forma de rail, nunca redondos",
+        "Pulsera de eslabones articulados"
+      ]
+    },
+    "patek-philippe": {
+      "summary": "La casa mas reclamada del reloj Suizo. Su reputacion descansa sobre las complications, como el calendario perpetuo, el minuto repetidor y el tourbillon, y sobre tres cajas que se volvieron canon: Calatrava, Ellipse y Nautilus.",
+      "era": "1839 - hoy",
+      "signature": [
+        "Calibre 240 con segundero de ocho segundos",
+        "Fondo de cristal de zafiro desde 1977",
+        "Agujas en forma de lanza o de hoja",
+        "Indices aplicados con perfil de trapecio"
+      ]
+    },
+    "audemars-piguet": {
+      "summary": "Casa del Valle de Joux que en 1972 presento un buceo octogonal con pulsera integrada. El Royal Oak rompio la convencion de que un buceo tiene que tener orejetas, y a cambio dio a la relojería un modelo de acero que hoy se reconoce a distancia.",
+      "era": "1875 - hoy",
+      "signature": [
+        "Bisel octogonal con tornillos hexagonales",
+        "Esfera petite tapisserie, de relieve",
+        "Pulsera integrada de la misma pieza que la caja",
+        "Cronografo con rueda de columnas vertical"
+      ]
+    },
+    "vacheron-constantin": {
+      "summary": "La casa mas antigua de esta lista y la mas discreta. Su reloj mas iconico es el Overseas, creado en 2000 como buceo de viaje con pulsera de caucho, y reescrito en 2005 con un calibre GMT de 72 horas.",
+      "era": "1755 - hoy",
+      "signature": [
+        "Malte, con caja de tonneau y asas cortas",
+        "Overseas, con bisel de tres anillos y caucho",
+        "Calibre 5100 con 72 horas de reserva",
+        "Agujas de batton con punta de flecha"
+      ]
+    },
+    "hublot": {
+      "summary": "Casa suiza que en 1980 llevo el caucho a la alta relojería con el Big Bang. Su tesis es una esfera visible, un mecanismo expuesto y materiales que la industria no usaba, como zirconio, carbono y oro rosa.",
+      "era": "1980 - hoy",
+      "signature": [
+        "Pulsera de caucho con costuras y hebilla de titanio",
+        "Bisel con seis tornillos visibles",
+        "Esfera de zafiro con indices en relieve",
+        "Movimiento parcialmente visto a traves de la esfera"
+      ]
+    },
+    "tudor": {
+      "summary": "Casa suiza creada en 1946 para el mercado militar, hoy ligada al buceo. El Black Bay de 2007 revivio un diver de los años cincuenta con la aguja snowflake, y el Pelagos de 2015 llevo el titanio a un buceo de 42 mm.",
+      "era": "1946 - hoy",
+      "signature": [
+        "Aguja snowflake de los diver de los años cincuenta",
+        "Esfera mate con arabigos grandes",
+        "Bisel de acero con insercion de lume",
+        "Cajas de 41 y 42 mm con pulsera de acero gruesa"
+      ]
+    },
+    "panerai": {
+      "summary": "Casa florentina que fabricaba relojes para la marina militar italiana. Su pieza de referencia es el Luminor de 1992: caja de acero de 44 mm, corona con protector en forma de puente y esfera de dos piezas.",
+      "era": "1860 - hoy",
+      "signature": [
+        "Corona protegida por el puente crown guard",
+        "Esfera sandwich, de dos discos superpuestos",
+        "Numerales impressos y letras fluorescentes",
+        "Caja grande de 44 mm con pulsera de cuero"
+      ]
+    },
+    "iwc": {
+      "summary": "Casa de Schaffhausen con vocacion tecnica: piloto, Ingenieur y Portuguese. Su Big Pilot de 1990 revive el Tipo 52 de 1940, un reloj de aviacion de 52 mm con esfera de lectura rapida.",
+      "era": "1868 - hoy",
+      "signature": [
+        "Big Pilot, con caja de 46 mm y anillo de buses",
+        "Portuguese, con esfera de indices railway",
+        "Ingenieur Jumbo de 1976, diseno de Genta",
+        "Movimiento automatico con siete dias de reserva"
+      ]
+    },
+    "breitling": {
+      "summary": "Casa de Grenchen marcada por la aviacion y el buceo. Su Superocean le dio una silueta propia, con corona protegida y pulsera de caucho, y su Navitimer fue el primer cronografo con regla de calculo integrada en la esfera.",
+      "era": "1884 - hoy",
+      "signature": [
+        "Navitimer, con regla de calculo circular interior",
+        "Superocean, con bisel de trinquete y corona protegida",
+        "Movimiento cronometre certificado por el COSC",
+        "Bisel bidireccional con 120 clics en los modelos de buceo"
+      ]
+    },
+    "tag-heuer": {
+      "summary": "Casa suiza de relojería deportiva fundada por Jack Heuer en 1860, hoy propiedad de LVMH. Su catalogo gira en torno a tres ejes: el cronografo Carrera, el cuadrado Monaco y el buceo Aquaracer. El calibre 11 de 1969 es la base de casi todo.",
+      "era": "1860 - hoy",
+      "signature": [
+        "Calibre 11, cronografo automatico con cuerda por rueda",
+        "Monaco, con caja cuadrada y cronografo a las 3 y 9",
+        "Carrera, con contadores a las 3, 6 y 9",
+        "Esferas en contraste, laszzi llamadas panda"
+      ]
+    },
+    "richard-mille": {
+      "summary": "Marca suiza de relojería de alto rendimiento fundada en 2001. Su identificacion es el reloj con caja de titanio o carbono, correa de caucho, micro rotor y una cronometracion muy estricta.",
+      "era": "2001 - hoy",
+      "signature": [
+        "Caja en forma de gota con hornejas laterales",
+        "Corona a las 3 con indice de par de maquinas",
+        "Micro rotor o rotor de peso en oro rosa",
+        "Estanqueidad con anillos elasticos y tornillos de titanio"
+      ]
+    },
+    "bvlgari": {
+      "summary": "Casa romana de joyeria convertida en referencia de relojería fina. Su pieza clave es el Octo Finissimo, que en 2012 presento el automatico mas delgado del mercado en ese momento, con 2,75 mm de caja.",
+      "era": "1884 - hoy",
+      "signature": [
+        "Octo, con caja octogonal y bisel de tornillos",
+        "Finissimo, con 2,75 mm de caja",
+        "Calibre 855 con rotor micro perlado",
+        "Serpenti y B.zero1 como linguagem de joyeria"
+      ]
+    },
+    "franck-muller": {
+      "summary": "Casa suiza de alta relojería fundada en 1995 alrededor de un solo gesto: la caja Cintree Curvex, en forma de tonneau, que se deriva de los relojes de bolsillo del siglo XIX.",
+      "era": "1995 - hoy",
+      "signature": [
+        "Caja Cintree Curvex de simetria casi perfecta",
+        "Numeracion araba a lo largo del arco de la esfera",
+        "Indice de seis utiles con ventanilla de fecha a las 6",
+        "Agujas finas con indices de diamante"
+      ]
+    },
+    "jaeger-lecoultre": {
+      "summary": "Casa de Le Sentier con un gesto que nadie ha copiado bien: el Reverso. Presentado en 1931, su caja se voltea sobre si misma y deja un reverso en blanco para estampar una firma personalizada.",
+      "era": "1833 - hoy",
+      "signature": [
+        "Reverso, con caja rectangular que gira 180 grados",
+        "Memovox, con alarma mecanica y disco en la esfera",
+        "Duoplan, con micro rotor y doble deposito de energia",
+        "Master Control, con esfera bicolor y contadores"
+      ]
+    },
+    "longines": {
+      "summary": "Casa suiza de Saint-Imier con mas de dos siglos de historia y una obsesion por el cronometro. Su legado esta en los records de precision y en la creacion del Feather y del Marine.",
+      "era": "1832 - hoy",
+      "signature": [
+        "Logo de alas y rueda dentada en la esfera",
+        "Heritage, reinterpretaciones de los años veinte al cincuenta",
+        "Longines Spirit, esfera de aviacion con multiplicador",
+        "Calibre automatico con 72 horas de reserva"
+      ]
+    },
+    "tissot": {
+      "summary": "Casa suiza de Le Locle con doble vida: brazaletes de moda y relojería deportiva. El PRX, que vuelve a la vida en 1978, se ha convertido en el cuadrado estrella del catalogo actual de la marca.",
+      "era": "1853 - hoy",
+      "signature": [
+        "PRX, con caja cuadrada integrada y pulsera de acero",
+        "T-Race, con pulsera de caucho perforada",
+        "Le Locle, herencia de los años cuarenta",
+        "Visodate, con ventanilla de fecha a las 6"
+      ]
+    },
+    "oris": {
+      "summary": "Casa suiza independiente de Hölstein que se define por su cultura melebihi y por el buceo. Su Heritage Divers Sixty-Five recupera el diver de 1965 con caja de 40 mm y corona roscada.",
+      "era": "1904 - hoy",
+      "signature": [
+        "Big Crown, con corona sobredimensionada para guantes",
+        "Divers Sixty-Five, buceo de 1965 con caja de 40 mm",
+        "Valjoux 7750 en los cronografos de tres registros",
+        "Calibre de Sellita con ajuste de fabrica"
+      ]
+    },
+    "seiko": {
+      "summary": "Casa japonesa que en los años sesenta aprendio a fabricar su propia mecanica. La 62MAS de 1965, la 6139 Pogue de 1975 y la SKX007 de 1996 son las tres referencias que explican la marca mejor que cualquier catalogo.",
+      "era": "1881 - hoy",
+      "signature": [
+        "Series 622, 630 y 6139, automaticos de buceo en acero",
+        "SKX007, la referencia de buceo mas replicada del mundo",
+        "Tambor magic lever en los Citizen de alta gama",
+        "Lume radioactivo de tritio en los diver de los sesenta"
+      ]
+    },
+    "ulysse-nardin": {
+      "summary": "Casa suiza de Le Port-Franc, constructora de relojes de navegacion. Su reloj mas famoso es el Freak de 2001, sin esfera, con el tourbillon volante y la placa de la muestra girando por delante.",
+      "era": "1846 - hoy",
+      "signature": [
+        "Freak, con tourbillon volante y sin esfera",
+        "Marine, con rosa de los vientos en la esfera",
+        "Tornado, con caja de oro y correa de caucho",
+        "Calibres con enfasis en la resistencia al agua"
+      ]
+    },
+    "blancpain": {
+      "summary": "Casa del Valle de Joux que en 1953 lanzo el Fifty Fathoms, el buceo que invento la categoria antes de que existiera el termino. Su sintesis es un diver con camara de agua interna, un indice luminoso twin y 300 metros en 1953.",
+      "era": "1735 - hoy",
+      "signature": [
+        "Fifty Fathoms, con camara de agua interna desde 1953",
+        "Indice en dos piezas con tubo luminoso",
+        "Huit Heures, con ocho registros de agenda",
+        "Esfera metallica con indices en oro"
+      ]
+    },
+    "breguet": {
+      "summary": "Casa parisina de 1775 que invento el tourbillon en 1795 y el reloj de bolsillo gousset. Su estilo es el clasico frances: esfera de enamel blanco, indices en arabigo o romano y agujas de punzon.",
+      "era": "1775 - hoy",
+      "signature": [
+        "Tourbillon, con jaula giratoria de 60 segundos",
+        "Agujas pomme o pomme bleu en algunos modelos",
+        "Esfera de enamel con indice Breguet",
+        "Classique, con caja de asas salientes"
+      ]
+    },
+    "roger-dubuis": {
+      "summary": "Casa suiza de 1875 que trabaja casi solo en oro, con una estetica muy reconocible: simetria perfecta, indices aplicados con bisel de diamante y caratulas muy recargadas. Su Hommage es el homenaje literal a las curvas de Port Royal.",
+      "era": "1875 - hoy",
+      "signature": [
+        "Hommage, con las curvas de Port Royal de 1998",
+        "Simetria total de indices y totalizadores",
+        "Series Excalibur y Spirit of the Bridge",
+        "Cadenas de oro con eslabones Cotes de Geneve"
+      ]
+    },
+    "chopard": {
+      "summary": "Casa suiza con doble alma: alta joyeria y relojería. Su Happy Sport de 1996 fue el primer reloj de pulsera con piedras moviles, y el L.U.C. es su respuesta a la alta relojería con remonte manual.",
+      "era": "1860 - hoy",
+      "signature": [
+        "Happy Sport, con siete piedras moviles entre dos discos",
+        "L.U.C, con movimiento de remonte manual y diseno Zug",
+        "Mille Miglia, con cronografo y rotor con insignia",
+        "Alpine Eagle, con caja de acero y monograma"
+      ]
+    },
+    "girard-perregaux": {
+      "summary": "Casa suiza del Valle de Joux con un corazon de alta relojería. Su Laureato de 1972 reintrodujo la esfera de pie de pan con una caja tonneau que sigue siendo la marca de la casa.",
+      "era": "1791 - hoy",
+      "signature": [
+        "Laureato, con esfera de pie de pan",
+        "Three Frequencies, complication de tresActualmente",
+        "Caja tonneau con asas curvas",
+        "Tres orquideas en el rotor del Blow"
+      ]
+    },
+    "movado": {
+      "summary": "Casa suiza de Bienne con un solo gesto de diseño, el punto de las doce de la Museum de 1957. Ese punto era un recordatorio de que el tiempo es lo unico que queda.",
+      "era": "1881 - hoy",
+      "signature": [
+        "Museum, con un punto unico a las 12",
+        "Esfera sin indices y sin numeracion",
+        "Calibre automatico de 72 horas",
+        "Calendermeto, con fecha y mes"
+      ]
+    },
+    "gucci": {
+      "summary": "Casa de moda florentina que tambien fue casa de relojería. Sus relojes de los años noventa y dos mil giraron en torno al cierre con doble G, con cajas de 25 mm muy planas y pulseras de ceramica.",
+      "era": "1921 - hoy",
+      "signature": [
+        "Cierre con doble G, marca registrada en 1997",
+        "Cajas de 25 mm, muy planas",
+        "Pulseras de ceramica y acero de 25 mm",
+        "Esferas con indices de oro y minutos centrales"
+      ]
+    },
+    "hermes": {
+      "summary": "Casa de Paris fundada en 1837 que llevo el reloj a un lugar raro: el de correa de cuero y de tamano pequeño. El Arceau de 1926 sigue siendo su forma mas reconocible.",
+      "era": "1837 - hoy",
+      "signature": [
+        "Arceau, con caja de herradura y asas atadas",
+        "Correas de cuero en varios calibres",
+        "Cajas de 25 a 30 mm, formato de pulsera fina",
+        "Elementos de Hermès en las hebillas"
+      ]
+    },
+    "lv": {
+      "summary": "Casa francesa de bolsos y maroquineria que tambien fabrica relojes. Sus piezas de reloj se apoyaron en el saber hacer de la maison: caja elegantemente simple, esfera limpia y correas de piel.",
+      "era": "1854 - hoy",
+      "signature": [
+        "Tambour, con caja y bisel de clavos",
+        "Pont Neuf, con caja de arco de exposicion",
+        "Esferas con arabigos de perfil y logo discreto",
+        "Movimiento automatico de fabrica suiza"
+      ]
+    },
+    "versace": {
+      "summary": "Casa de moda milanesa cuyo sello es la Medusa. En relojería su propuesta se apoya en el color y en la forma redondeada, con un precio de entrada mucho mas bajo que el de las casas de alta relojería.",
+      "era": "1978 - hoy",
+      "signature": [
+        "Medusa en la esfera y en la corona",
+        "Cajas redondas con corona de cabujones",
+        "Pulsera de eslabones dorados",
+        "Ediciones con precio de marca de moda"
+      ]
+    },
+    "montblanc": {
+      "summary": "Casa alemana de instrumentos de escritura que entro a la relojería fina en los años noventa. Su Meisterstuck toma prestada la imagen de su lapicero estrella: la estrella blanca de seis puntas en la esfera.",
+      "era": "1908 - hoy",
+      "signature": [
+        "Estrella de seis puntas en la esfera",
+        "Caja de acero con bisel pulido o de oro",
+        "Movimientos automaticos suizos de 28.800",
+        "Modelos 4810 y Star con caja redonda"
+      ]
+    },
+    "burberry": {
+      "summary": "Casa de moda britanica con una oferta de relojes en la que prima el accesorio: caja dorada, pulsera de cuero con elChecks de Burberry y esfera con el tipico tríptico.",
+      "era": "1856 - hoy",
+      "signature": [
+        "Checks de Burberry en la esfera o en la pulsera",
+        "Cajas doradas redondas de perfil suave",
+        "Movimientos de quartz japoneses",
+        "Precios de moda, no de alta relojería"
+      ]
+    },
+    "jacobco": {
+      "summary": "Marca suiza fundada en 1989 por un diseñador que no pretendia hacer relojería industrial sino de autor, con series muy cortas y un lenguaje experimental muy marcado.",
+      "era": "1989 - hoy",
+      "signature": [
+        "Series de pocas piezas y numeradas",
+        "Movimientos modificados a medida",
+        "Cajas y esferas muy experimentales",
+        "Distribucion dirigida a coleccionista"
+      ]
+    },
+    "sevenfriday": {
+      "summary": "Marca japonesa de Osaka nacida en 2005 con un concepto simple: cada caja lleva un numero de la suerte y la esfera muestra la unidad de tiempo como un dato, no como decoracion.",
+      "era": "2005 - hoy",
+      "signature": [
+        "Numeros de la suerte impresos en la esfera",
+        "Una unidad de tiempo distinta por caja",
+        "Cajas grandes de 49 y 50 mm",
+        "Movimientos automaticos de fabrica japonesa"
+      ]
+    },
+    "bellross": {
+      "summary": "Nombre con el que aparecen los relojes de la marca francesa Bell and Ross, cuyo lenguaje es el de los instrumentos de aviacion: esfera de instrumentos, numeracion arabiga y caja de aviacion.",
+      "era": "1994 - hoy",
+      "signature": [
+        "BR 03, con caja de aviacion y cuatro tornillos",
+        "Esfera de instrumentos con marcas radiales",
+        "Cronometro con pulsadores roscados",
+        "Cristal de zafiro con tratamiento antirreflejo"
+      ]
+    },
+    "konstantin-chaykin": {
+      "summary": "Casa de relojeria de arte de San Petersburgo, fundada por un relojero que firma sus piezas con su marca. Sus relojes de arte usan una esfera con mecanismo visible y una caja en forma de bala.",
+      "era": "1990 - hoy",
+      "signature": [
+        "Esferas mecanicas con un solo puente",
+        "Cajas con forma de bala o de bloque",
+        "Cifras romanas en relieve sobre mecanica expuesta",
+        "Series con esfera deAdditional"
+      ]
+    },
+    "all-products": {
+      "summary": "Indice global de la biblioteca: todas las referencias, de todas las casas.",
+      "era": "",
+      "signature": []
+    },
+    "general": {
+      "summary": "Referencias sin casa asignada en el catalogo del proveedor.",
+      "era": "",
+      "signature": []
+    }
+  },
+  "lines": {
+    "rolex-submariner": {
+      "summary": "El buceo que invento el genero. Su bisel de 60 minutos con insercion de lume, su corona roscada a las 3 y su pulsera de acero fueron la referencia contra la que se midio todo lo demas durante seis decadas.",
+      "origin": "Presentado en 1954 como buceo de la marca; en 1962 llego la version de 200 metros con bisel de 60 minutos.",
+      "lookFor": [
+        "Bisel con clic cada minuto y el cero hundido en el cristal",
+        "Corona roscada con el emblema de la corona en relieve",
+        "Agujas Mercedes con el aro luminoso en la punta",
+        "Tapa de fondo lisa o con el aro de cronometro"
+      ]
+    },
+    "rolex-gmt-master": {
+      "summary": "El reloj de dos husos. Su bisel de 24 horas permite leer la hora de un segundo lugar sin mover el reloj de la muñeca, y la aguja de 24 horas avanza de forma independiente de la hora local.",
+      "origin": "1955, para que los pilotos de Boeing calcularan la duracion del vuelo a traves de meridianos.",
+      "lookFor": [
+        "Bisel de 24 horas con la noche azul o negra y el triangulo del 24",
+        "Ventana de fecha con lente Cyclops",
+        "Aguja de 24 horas con punta de circulo o de triangulo",
+        "Corona con funcion de ajuste del segundero de horas"
+      ]
+    },
+    "rolex-datejust": {
+      "summary": "La referencia mas producida de la casa y probablemente del relojero. Su ventana de fecha con lente Cyclops la convierten en la pieza con la que se mide el escalon medio alto de Rolex.",
+      "origin": "1956, como version con fecha del Perpetual.",
+      "lookFor": [
+        "Ventanilla de fecha con lente Cyclops a las 3",
+        "Bisel ranurado en los modelos de acero",
+        "Esfera con corona de escala de minutos",
+        "Corona con el escudo y la corona fechadas"
+      ]
+    },
+    "rolex-daydate": {
+      "summary": "El primer reloj de pulsera con ventana de dia de la semana. No indicaba la hora: indicaba el cargo. Su presencia en la muñeca era una declaracion de posicion.",
+      "origin": "1956, con ventana de dia de la semana en espanol e ingles.",
+      "lookFor": [
+        "Ventana de dia de la semana con tipografia corregida",
+        "Bisel de oro macizo",
+        "Esfera deCertificates con indices en relieve",
+        "Pulsera Jubilee de tres filas"
+      ]
+    },
+    "rolex-daytona": {
+      "summary": "El cronografo de la casa y el mas buscado. Su nombre oficial es Cosmograph Daytona; desde 1963 existio en version manual y desde 1988 en automatica de rueda de columnas vertical.",
+      "origin": "1963, con el nombre de Cosmograph en honor a las carreras de Daytona, Florida.",
+      "lookFor": [
+        "Esfera panda con subregistros a las 3, 6 y 9",
+        "Bisel con escala tachymeter",
+        "Pulsadores que giran con un clic firme",
+        "Variante Paul Newman con indexes de metro"
+      ]
+    },
+    "rolex-explorer": {
+      "summary": "La Montana de las montanas. Su esfera de maxima legibilidad y su estanqueidad de 100 metros lo convierten en la herramienta de exploracion mas sencilla de la casa.",
+      "origin": "1953, en retrospectiva por los exploradores que llevaron Rolex al Himalaya.",
+      "lookFor": [
+        "Esfera de alto contraste con numeros grandes",
+        "Agujas mas largas para leer con poca luz",
+        "Bisel fijo liso, sin numeracion",
+        "Lume en indices, agujas y punto del segundero"
+      ]
+    },
+    "rolex-sea-dweller": {
+      "summary": "El buceo de 4000 metros. Se distingue del Submariner por un detalle que parece menor y no lo es: la ventana de fecha a las 6 en lugar del Cyclops a las 3, porque el lente estorba con los guantes de buceo.",
+      "origin": "1976, un buceo que Rolex retraso mas de una decada por su fiabilidad.",
+      "lookFor": [
+        "Ventana de fecha a las 6, sin lente",
+        "Caja de 42 mm, con mas cuerpo que el Submariner",
+        "Valvula de helio a las 9 en versiones profesionales",
+        "Bisel de 60 minutos con disco de diving"
+      ]
+    },
+    "rolex-yacht-master": {
+      "summary": "El buceo de ocio: 42 mm, corona grande, bisel con numeros cada 10 minutos y pulsera maciza. Mas sport que instrumento.",
+      "origin": "1990, como version mas grande y mas sport del Submariner.",
+      "lookFor": [
+        "Bisel con numeros cada 10 minutos en lugar de cada 5",
+        "Corona de mayor diametro para usar con guantes",
+        "Esfera de trapecio con la palabra Yacht-Master",
+        "Pulsera de acero con eslabones grandes"
+      ]
+    },
+    "rolex-air-king": {
+      "summary": "El automatico de la casa mas parecido a un reloj de vestir, con esfera de indices aplicados y corona de razon. Sus origenes estan en el Air-King de 1940, primer automatico de la marca.",
+      "origin": "1947, como reloj de aviacion con esfera de horas continuo.",
+      "lookFor": [
+        "Esfera con tres numeros arabigos e indices aplicados",
+        "Corona de razon con anillos, no una Oyster",
+        "Caja de 36 a 40 mm con asas marcadas",
+        "Movimiento automatico con 41 horas de reserva"
+      ]
+    },
+    "rolex-cellini": {
+      "summary": "La linea de vestir de Rolex, con estetica renacentista: caja redonda con orejetas, esfera con indices aplicados y puente de remonto visible.",
+      "origin": "Años cincuenta, en homenaje al Cellini, relojero y escultor florentino.",
+      "lookFor": [
+        "Caja con orejetas marcadas a las 12 y a las 6",
+        "Esfera con franja de minutos y ritmo de winding",
+        "Corona a las 3 con el ancla de Rolex",
+        "Agujas de hoja o de lanza con punta dorada"
+      ]
+    },
+    "rolex-milgauss": {
+      "summary": "El reloj de magnetismo. Su caja de acero magnetico resiste mil gauss y su bisel lleva una escala de 1 a 15 para medir la fuerza de un magnet.",
+      "origin": "1956, para quien trabaja cerca de campos magneticos.",
+      "lookFor": [
+        "Bisel con escala de 1 a 15 unidades",
+        "Corona y tapa de fondo de acero macizo",
+        "Esfera blanca con numeracion de 1 a 15",
+        "Agujas con el segundo en rojo"
+      ]
+    },
+    "rolex-oyster-perpetual": {
+      "summary": "La caja Oyster Perpetual fue el primer reloj de pulsera hermeticamente sellado con mecanismo automatico. Su legado vive mas en las cajas de todos los demas que en su propia linea.",
+      "origin": "1931, con la invencion de la caja Oyster.",
+      "lookFor": [
+        "Corona y fondo roscados con sello",
+        "Caja de 36 a 41 mm muy plana",
+        "Esfera sobria con indices aplicados",
+        "Movimiento automatico de larga reserva"
+      ]
+    },
+    "rolex-sky-dweller": {
+      "summary": "El segundo huso de la casa para viajes largos. No necesita correa GMT porque su esfera tiene una ventana fija que muestra la hora de un segundo lugar.",
+      "origin": "2012, con una complication de doble zona.",
+      "lookFor": [
+        "Ventana de 24 horas a las 6 con el color del segundo huso",
+        "Ventana de fecha a las 4",
+        "Esfera con cuatro indices aplicados en vez de numeros",
+        "Movimiento de 72 horas de reserva"
+      ]
+    },
+    "cartier-tank": {
+      "summary": "El rectangular que se invento para Stefan Kafka. Louis Cartier lo diseno en 1917 a partir de los relojes de bolsillo, y hoy es la forma mas reconocible de la relojería fina de joyero.",
+      "origin": "1917, pensado para el general French Alphonse Dato y sus oficiales.",
+      "lookFor": [
+        "Caja rectangular con las aristas delgadas y curvadas",
+        "Esfera con los numeros XII, III, VI y IX en arabigo",
+        "Corona de cabujon con gema azul en muchas referencias",
+        "Correa de piel o pulsera de Cartier"
+      ]
+    },
+    "cartier-santos": {
+      "summary": "Disenado por Gerald Genta en los años setenta, rompio con la esfera redonda: caja cuadrada con indices aplicados en los cuatro costados y pulsera integrada de eslabones anchos.",
+      "origin": "Años setenta, creado para Gaston Santos y lanzado a la fama por el diseno de Genta en los ochenta.",
+      "lookFor": [
+        "Esfera cuadrada con indices aplicados y minutero central",
+        "Pulsera integrada de eslabones anchos y planos",
+        "Caja con aristas en forma de arco, no rectas",
+        "Corona con el cabujon caracteristico de Cartier"
+      ]
+    },
+    "cartier-ballon-bleu": {
+      "summary": "El Ballon Bleu de 2004 debe su nombre al efecto de su corona engastada a las 3, que produce la sensacion de un globo flotando dentro de la esfera. Es la linea mas urgente de Cartier hoy.",
+      "origin": "2004, con caja de 37 mm y esfera azul ahumada.",
+      "lookFor": [
+        "Corona engastada entre dos asas a las 3",
+        "Esfera azul ahumada con el cuarto marcado",
+        "Agujas en forma de hoja, muy delgadas",
+        "Esfera con cuatro indices aplicados y correa de piel"
+      ]
+    },
+    "cartier-panthere": {
+      "summary": "La Panthere de 1975 lleva el movimiento al reverso, a la vista: la esfera es completamente lisa y el mecanismo se ve por el fondo. Una propuesta radical para su epoca.",
+      "origin": "1975, con movimiento Cartier de carga manual y correa de piel.",
+      "lookFor": [
+        "Esfera totalmente lisa, sin indices ni agujas",
+        "Movimiento visible a traves del fondo de la caja",
+        "Correa de piel con eslabones de contacto",
+        "Caja de 22 a 25 mm, muy plana"
+      ]
+    },
+    "cartier-ronde": {
+      "summary": "El Ronde es el Cartier con caja redonda y grande, corona de cabujon y pequena ventanilla de fecha. El reloj de Cartier que mas se parece a una pulsera de joyeria.",
+      "origin": "Años setenta, con la correa de piel characteristic.",
+      "lookFor": [
+        "Caja redonda con el borde fino y pulido",
+        "Esfera clara con indices aplicados y fecha a las 3",
+        "Corona de cabujon con los dos puntos caracteristicos",
+        "Correa de piel con doble vuelta"
+      ]
+    },
+    "cartier-rotonde": {
+      "summary": "El Rotonde es la version mas heráldica de Cartier: caja redonda y plana, esfera con chiffres aplicados y un remate de tornillos en el borde. La pieza que mas se parece a la alta joyeria.",
+      "origin": "La familia Rotonde nace de los relojes de bolsillo de Cartier.",
+      "lookFor": [
+        "Caja circular con borde de tornillos visibles",
+        "Esfera con chiffres aplicados y segundero central",
+        "Corona de cabujon con gema",
+        "Pulsera de Cartier con eslabones alternos pulidos"
+      ]
+    },
+    "cartier-pasha": {
+      "summary": "El Pasha de 2004 es la propuesta de Cartier para una caja con tapa: un reloj con corona grande que se puede abrir y usar como reloj de bolsillo con correa de concha de tortuga.",
+      "origin": "2004, inspirado en los relojes de bolsillo Pasha de los años treinta.",
+      "lookFor": [
+        "Corona grande con tapa a rosca",
+        "Esfera con un solo indice a las 12 y fecha a las 6",
+        "Caja redonda con bisel fijo",
+        "Pulsera con cremallera y correa de tortuga"
+      ]
+    },
+    "cartier-drive": {
+      "summary": "El Drive es Cartier diciendo que un automatico puede ser moderno sin ser sport. Caja redonda, esfera limpia y una pulsera de caucho con hebilla metalica.",
+      "origin": "2010, con el objetivo de rejuvenecer el Automatico de Cartier.",
+      "lookFor": [
+        "Esfera con chiffres aplicados y Via inductiva railway",
+        "Corona con el doble punto de Cartier",
+        "Caja de 39 y 40 mm con perfil redondeado",
+        "Pulsera de caucho con hebilla de acero"
+      ]
+    },
+    "cartier-calibre-de": {
+      "summary": "La propuesta mas tecnica de Cartier: el Calibre expone la caja y el movimiento para mostrar el trabajo de la manufacture suiza de la maison en Geneve.",
+      "origin": "Años treinta, con el objetivo de unir alta relojería y alta joyeria.",
+      "lookFor": [
+        "Estructura de la caja visible, con las cajas anillas expuestas",
+        "Agujas en azul de jobon o en forma de hoja",
+        "Esfera con chapado de oro y motivo guilloche",
+        "Pulsera de piel o de eslabones, segun la version"
+      ]
+    },
+    "patek-philippe-nautilus": {
+      "summary": "La caja de Genta de 1976, con el bisel de gargantas y las asas redondeadas que hacen que el reloj parezca una tuerca de yacht. Patek lleva mas de 45 años sin hacer una version de acero del Nautilus, y por eso es el objeto mas codiciado del relojero.",
+      "origin": "1976, con Gerald Genta como autor del diseno de la caja.",
+      "lookFor": [
+        "Bisel con gargantas y contorno redondeado",
+        "Asas integradas con ribete lateral y bisel de seis piezas",
+        "Esfera de contraste con indices de baton",
+        "Corona a las 3 con las cinco muescas de Genta"
+      ]
+    },
+    "patek-philippe-calatrava": {
+      "summary": "La Calatrava de 1932 es el reloj de vestir por excelencia de la casa: caja fina, esfera limpia y la codorniz de Patek, un segundero que hace un tic tac en vez de un barrido continuo.",
+      "origin": "1932, en honor a Calatrava, el pueblo suiso donde se fabrica la caja.",
+      "lookFor": [
+        "Caja fina con la curva Calatrava de las asas",
+        "Agujas en forma de hoja o de lanza",
+        "Esfera con indice aplicado yVia inductiva railway",
+        "Segundero codorniz en los modelos con segundero central"
+      ]
+    },
+    "patek-philippe-aquanaut": {
+      "summary": "El hermano moderno del Nautilus: misma idea de caja y pulsera integrada, pero con lo que Patek hace mejor, una complication. Su esfera tachada en diagonal se lee como una firma.",
+      "origin": "1993, como respuesta a la era de los relojes sports de acero.",
+      "lookFor": [
+        "Esfera con tachado diagonal en guilloche",
+        "Bisel con gargantas y pulsera de caucho o acero",
+        "Caja de 30 a 38 mm, mas pequena que el Nautilus",
+        "Movimiento automatico con indice de fecha a las 3"
+      ]
+    },
+    "patek-philippe-complications": {
+      "summary": "El corazon tecnico de la maison: calendarios perpetuos con correccion instantanea, fases de luna con correccion, GMT y otras complications que Patek ha hecho durante mas de dos siglos.",
+      "origin": "Tradicion que se remonta a Louis Cottier, inventor del calendario perpetuo en 1755.",
+      "lookFor": [
+        "Discos de mes y de dia con correccion instantanea",
+        "Fase de luna con razon de la luna y meses de 31 y 29",
+        "Sincronizacion via rueda de indices y segundero central",
+        "Caja con dos coronas: una para la hora y otra para la correccion"
+      ]
+    },
+    "patek-philippe-grand-complications": {
+      "summary": "Las grandes complications: minuto repetidor, tourbillon y calendarios perpetuos en una sola caja. Una pieza de este tipo puede tardar años en entregarse, y su precio no tiene relacion con el de un reloj normal.",
+      "origin": "Tradicion del siglo XVIII que llega hasta el maestro F. Piguet.",
+      "lookFor": [
+        "Cajas con una o dos coronas adicionales para las complications",
+        "Esfera con pequenos segundos y contador de minutos de repeticion",
+        "Acabados a mano: Cotes de Geneve, anglage y perlage",
+        "Movimiento con mas de mil componentes"
+      ]
+    },
+    "patek-philippe-tourbillon": {
+      "summary": "El tourbillon no es una complication que anade precision: es una exhibicion. Patek lo ha hecho en versiones con volatility de un minuto, con volantes de oro y con su tourbillon con flyback en un solo boton.",
+      "origin": "El tourbillon fue inventado por Antoine Preziuso en 1795; Patek lo produce desde 1930.",
+      "lookFor": [
+        "Apertura en la esfera a las 6 con la jaula giratoria",
+        "Puentes y_indexes con acabado a mano",
+        "Esfera con escala de segundos o rehaut",
+        "Volante de un minuto con jaula de oro o acero"
+      ]
+    },
+    "audemars-piguet-royal-oak": {
+      "summary": "El octagono de 1972 fue un manifiesto: un buceo de acero sin orejetas, con pulsera integrada y un bisel de ocho tornillos. Con el tiempo, el Royal Oak seInsta como el reloj de acero mas caro del mundo.",
+      "origin": "1972, firmado por Gerald Genta en el centenario de la marca.",
+      "lookFor": [
+        "Bisel octogonal con ocho tornillos hexagonales",
+        "Esfera petite tapisserie, de relieve",
+        "Pulsera integrada con eslabones que se estrechan hacia la caja",
+        "Cierre de pestillo con micro ajuste"
+      ]
+    },
+    "audemars-piguet-royal-oak-offshore": {
+      "summary": "El Offshore de 1993 fue la respuesta de AP al buceo de los noventa: mas grande, mas lacos y con pulsera de caucho. Su cara es una leccion de diseno audaz, y por eso mismo sigue Together.",
+      "origin": "1993, creado en el veinte aniversario del Royal Oak.",
+      "lookFor": [
+        "Caja de 42 mm con pulsera de caucho y anchos indices",
+        "Bisel octogonal con ocho tornillos y anchos indices de acero",
+        "Corona y pulsadores con anillos de caucho",
+        "Esfera con contadores de alta legibilidad"
+      ]
+    },
+    "omega-seamaster": {
+      "summary": "La linea de buceo de Omega nace en 1958 con el Seamaster 300, un cronometro de 200 metros con caja de 70 mm. Hoy la familia se reparte entre el buceo, el ciudad y el diario.",
+      "origin": "1958, con el Seamaster 300 en acero macizo para buceadores profesionales.",
+      "lookFor": [
+        "Corona y fondo roscados con estanqueidad de 300 metros",
+        "Esfera con ondas o gota, con el nombre de la linea",
+        "Agujas de hoja con lume en ambos bordes",
+        "Valvula de helio a las 10 en versiones profesionales"
+      ]
+    },
+    "omega-speedmaster": {
+      "summary": "Cronografo de la NASA desde 1964, y probablemente el reloj mas famoso del mundo. Su calibre 321 de 1957 fue el primero con reset rapido, y su caja de pulsadores rectos lo hizo un instrumento de verdad.",
+      "origin": "1957, con el calibre 321 manual y una caja pensada para los cronometres.",
+      "lookFor": [
+        "Caja con pulsadores rectos y protectores",
+        "Esfera con tres registros, el de segundos a las 6",
+        "Bisel tachymeter con la leyenda UNITS PER HOUR",
+        "Calibre 321 en los modelos historicos"
+      ]
+    },
+    "omega-constellation": {
+      "summary": "La linea que expresa el lujo de Omega con su esfera de pie de pan y sus indices de diamante. La Constellation fue la respuesta de la casa a los modelos precious de los años cincuenta.",
+      "origin": "Años cincuenta, con el primer Constellation de oro macizo.",
+      "lookFor": [
+        "Esfera de pie de pan con diez garras de oro",
+        "Indices de diamante en los modelos de alta gama",
+        "Corona con cabujon y el emblema de la estrella",
+        "Pulsera de oro o de acero con eslabones en abanico"
+      ]
+    },
+    "omega-de-ville": {
+      "summary": "La De Ville es la Omega urbana: diseno de linea limpia, caja delgada y un automatico discreto. Es la linea que mas se vende fuera de los ambientes de alta relojería.",
+      "origin": "1967, con el De Ville Automatico de 24 mm de alto.",
+      "lookFor": [
+        "Caja delgada con perfil redondeado",
+        "Esfera con indice aplicado yVia inductiva railway",
+        "Corona con el emblema de la estrella",
+        "Movimiento automatico con 42 horas de reserva"
+      ]
+    },
+    "general": {
+      "summary": "Referencias sin linea asignada: el indice de la biblioteca agrupa aqui lo que el proveedor no clasifico por modelo.",
+      "origin": "",
+      "lookFor": []
+    }
+  }
+}

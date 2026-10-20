@@ -1,0 +1,366 @@
+@import "tailwindcss";
+
+/* ============================================================
+   KALA BHAIRAVA — sistema visual
+   Obsidiana cálida + latón + vermellón (sindoor).
+   El tiempo como material: marcas de minuto, índices, peso.
+   ============================================================ */
+
+@theme {
+  --color-ink: #0e0b09;
+  --color-ink-2: #141010;
+  --color-surface: #1b1614;
+  --color-surface-2: #241d19;
+  --color-bone: #f3ede3;
+  --color-bone-dim: #e2d9ca;
+  --color-brass: #d4af6a;
+  --color-brass-deep: #a4813f;
+  --color-brass-soft: #ab8a4d;
+  --color-vermilion: #c8442e;
+  --color-vermilion-soft: #e0684f;
+  --color-muted: #ab9f90;
+
+  --font-display: var(--font-bodoni), "Times New Roman", serif;
+  --font-body: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-jb), ui-monospace, monospace;
+
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+
+  --ease-sweep: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  --tick: rgba(212, 175, 106, 0.16);
+  color-scheme: dark;
+}
+
+* {
+  border-color: color-mix(in oklab, var(--color-brass) 14%, transparent);
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--color-ink);
+  color: var(--color-bone);
+  font-family: var(--font-body);
+  font-weight: 400;
+  letter-spacing: -0.005em;
+  overflow-x: hidden;
+}
+
+/* Atmósfera: viñeta + grano fino, como una mesa de taller de relojería. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(212, 175, 106, 0.09), transparent 60%),
+    radial-gradient(90% 60% at 100% 100%, rgba(200, 68, 46, 0.07), transparent 55%);
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+::selection {
+  background: var(--color-brass);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brass);
+  outline-offset: 3px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-ink);
+}
+::-webkit-scrollbar-thumb {
+  background: #2e2622;
+  border: 2px solid var(--color-ink);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-brass-soft);
+}
+
+/* ---------- Tipografía ---------- */
+
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.eyebrow {
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-brass);
+}
+
+.lede {
+  font-size: clamp(1.02rem, 0.96rem + 0.3vw, 1.2rem);
+  line-height: 1.65;
+  color: color-mix(in oklab, var(--color-bone) 76%, transparent);
+  max-width: 62ch;
+}
+
+.prose-kb p {
+  line-height: 1.75;
+  color: color-mix(in oklab, var(--color-bone) 78%, transparent);
+}
+
+.prose-kb h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  color: var(--color-bone);
+  margin-top: 2.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.prose-kb h3 {
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-bone);
+  margin-top: 1.8rem;
+  margin-bottom: 0.5rem;
+}
+
+.prose-kb ul,
+.prose-kb ol {
+  list-style: none;
+  padding-left: 0;
+  margin: 1rem 0;
+}
+
+.prose-kb li {
+  position: relative;
+  padding-left: 1.5rem;
+  margin-bottom: 0.6rem;
+  line-height: 1.7;
+  color: color-mix(in oklab, var(--color-bone) 78%, transparent);
+}
+
+.prose-kb ul li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.72em;
+  width: 0.6rem;
+  height: 1px;
+  background: var(--color-brass);
+}
+
+.prose-kb ol {
+  counter-reset: kb;
+}
+
+.prose-kb ol li {
+  counter-increment: kb;
+  padding-left: 2.1rem;
+}
+
+.prose-kb ol li::before {
+  content: counter(kb, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 0.1em;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--color-brass);
+}
+
+/* ---------- Piezas de relojería ---------- */
+
+/* Regla con marcas de minuto: separador de sección. */
+.tick-rule {
+  height: 14px;
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--color-brass) 0 1px,
+    transparent 1px 8px
+  );
+  opacity: 0.42;
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+}
+
+.hairline {
+  border-top: 1px solid color-mix(in oklab, var(--color-brass) 16%, transparent);
+}
+
+.panel {
+  background: linear-gradient(
+    170deg,
+    color-mix(in oklab, var(--color-surface) 92%, transparent),
+    color-mix(in oklab, var(--color-ink-2) 96%, transparent)
+  );
+  border: 1px solid color-mix(in oklab, var(--color-brass) 14%, transparent);
+}
+
+.panel-hover {
+  transition:
+    border-color 0.4s var(--ease-sweep),
+    transform 0.4s var(--ease-sweep),
+    box-shadow 0.4s var(--ease-sweep);
+}
+
+.panel-hover:hover {
+  border-color: color-mix(in oklab, var(--color-brass) 42%, transparent);
+  transform: translateY(-3px);
+  box-shadow: 0 22px 50px -28px rgba(0, 0, 0, 0.95);
+}
+
+/* ---------- Botones ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1.6rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  border-radius: var(--radius-xs);
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.25s var(--ease-sweep);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-brass {
+  background: var(--color-brass);
+  color: var(--color-ink);
+  border: 1px solid var(--color-brass);
+}
+.btn-brass:hover {
+  background: #e2c184;
+  border-color: #e2c184;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--color-bone);
+  border: 1px solid color-mix(in oklab, var(--color-brass) 30%, transparent);
+}
+.btn-ghost:hover {
+  border-color: var(--color-brass);
+  color: var(--color-brass);
+}
+
+.btn-vermilion {
+  background: var(--color-vermilion);
+  color: #fff5f1;
+  border: 1px solid var(--color-vermilion);
+}
+.btn-vermilion:hover {
+  background: var(--color-vermilion-soft);
+  border-color: var(--color-vermilion-soft);
+}
+
+/* ---------- Revelados ---------- */
+
+@keyframes kb-rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kb-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes kb-sweep {
+  from {
+    transform: rotate(-120deg);
+  }
+  to {
+    transform: rotate(240deg);
+  }
+}
+
+/* Segundero del reloj del hero: gira en tiempo real. */
+.kb-seconds {
+  transform-origin: 200px 200px;
+  animation: kb-sweep 60s linear infinite;
+}
+
+.rise {
+  animation: kb-rise 0.9s var(--ease-sweep) both;
+}
+
+.fade {
+  animation: kb-fade 1.1s ease both;
+}
+
+.stagger > * {
+  animation: kb-rise 0.85s var(--ease-sweep) both;
+}
+.stagger > *:nth-child(1) { animation-delay: 0.05s; }
+.stagger > *:nth-child(2) { animation-delay: 0.12s; }
+.stagger > *:nth-child(3) { animation-delay: 0.19s; }
+.stagger > *:nth-child(4) { animation-delay: 0.26s; }
+.stagger > *:nth-child(5) { animation-delay: 0.33s; }
+.stagger > *:nth-child(6) { animation-delay: 0.4s; }
+.stagger > *:nth-child(7) { animation-delay: 0.47s; }
+.stagger > *:nth-child(8) { animation-delay: 0.54s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Barra de desplazamiento fina ---------- */
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
