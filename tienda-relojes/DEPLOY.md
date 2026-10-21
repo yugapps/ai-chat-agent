@@ -157,3 +157,43 @@ se propagación o no se crearon. Revísalos en Route 53 y espera la propagación
 **"Los enlaces internos dan 404"** — `npm run build` ya verifica los 152.000
 enlaces antes de generar nada, así que esto no debería pasar. Si ocurre en
 producción, casi siempre es que se subió una versión vieja de `out/`.
+
+
+---
+
+## Dominio temporal (sin comprar dominio)
+
+Si todavia no hay dominio, el de CloudFront sirve:
+
+```bash
+npm run deploy:temporal
+```
+
+Crea el bucket, el OAC, una distribucion sin alias (con el certificado propio de
+CloudFront) y te devuelve una direccion tipo `https://dXXXX.cloudfront.net`.
+Funciona de inmediato, con HTTPS y sin coste.
+
+Para publicar en esa direccion:
+
+```bash
+NEXT_PUBLIC_SITE_URL=https://dXXXX.cloudfront.net npm run build
+npm run deploy:publicar
+```
+
+### Dos detalles que no son evidentes
+
+**El indice de directorio.** S3 no sabe lo que es un directorio: si pides
+`/catalogo/` busca una clave llamada `catalogo/` y responde 403. La funcion
+`kala-bhairava-index` (CloudFront Function, runtime 2.0) reescribe la peticion a
+`/catalogo/index.html` antes de ir al origen. Sin ella, solo funcionan las
+paginas que estan en la raiz.
+
+El codigo de esa funcion va en **base64 simple**: la CLI de AWS ya lo comprime
+con zlib. Si lo comprimes tambien, CloudFront responde 503 en todas las rutas
+con el mensaje "The CloudFront function ... is invalid". El script
+`npm run prueba:funcion` prueba las variantes una a una.
+
+**El 404.** En un bucket privado, S3 responde **403** en las claves que no
+existen, no 404. Por eso la distribucion mapea las dos cosas a `/404.html`: si
+solo se mapea el 404, una ruta inexistente devuelve un 403 pelado en vez de la
+pagina de error del sitio.

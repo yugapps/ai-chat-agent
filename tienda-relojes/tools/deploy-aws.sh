@@ -8,6 +8,10 @@
 # Subcomandos:
 #   prep      infraestructura: bucket, OAC, certificado, distribucion y DNS.
 #             Solo se hace una vez.
+#   temporal  lo mismo, pero sin dominio: usa el dominio propio de
+#             CloudFront (dXXXX.cloudfront.net), que funciona de inmediato
+#             con HTTPS y sin pagar un dominio. Es el paso previo a tener
+#             el definitivo.
 #   publish   subida del build, invalidacion de cache y verificacion.
 #   todo      prep y publish seguidos.
 #
@@ -27,6 +31,102 @@ set -euo pipefail
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$RAIZ"
 
+# Genera la configuracion de la distribucion como JSON.
+#
+# El formato abreviado de la CLI (--distribution-config "CallerReference=...")
+# no aguanta este nivel de anidamiento, asi que se arma el JSON de verdad
+# y se pasa con file://.
+gen_dist_config() {
+  local MODO="$1" OUT="$2" CERT="$3" DOMINIO_ALIAS="$4" ARN_FUNC="$5"
+  node -e '
+    const [bucket, region, oac, cert, modo, alias, out, arnFunc] = process.argv.slice(1);
+    const acm = modo === "acm";
+    const cfg = {
+      CallerReference: "kala-bhairava-" + Date.now(),
+      Comment: "Kala Bhairava - biblioteca de relojería",
+      Enabled: true,
+      PriceClass: "PriceClass_100",
+      HttpVersion: "http2",
+      IsIPV6Enabled: true,
+      Origins: {
+        Quantity: 1,
+        Items: [
+          {
+            Id: "kala-bhairava-s3",
+            DomainName: bucket + ".s3." + region + ".amazonaws.com",
+            OriginPath: "",
+            CustomHeaders: { Quantity: 0 },
+            ConnectionAttempts: 3,
+            ConnectionTimeout: 10,
+            OriginShield: { Enabled: false },
+            S3OriginConfig: { OriginAccessIdentity: "", OriginReadTimeout: 30 },
+            OriginAccessControlId: oac,
+          },
+        ],
+      },
+      DefaultCacheBehavior: {
+        TargetOriginId: "kala-bhairava-s3",
+        ViewerProtocolPolicy: "redirect-to-https",
+        AllowedMethods: {
+          Quantity: 2,
+          Items: ["GET", "HEAD"],
+          CachedMethods: { Quantity: 2, Items: ["GET", "HEAD"] },
+        },
+        Compress: true,
+        CachePolicyId: "658327ea-f89d-4fab-a63d-7e88639e58f6",
+        FunctionAssociations: arnFunc
+          ? {
+              Quantity: 1,
+              Items: [
+                {
+                  FunctionARN: arnFunc,
+                  EventType: "viewer-request",
+                },
+              ],
+            }
+          : { Quantity: 0 },
+      },
+      CustomErrorResponses: {
+        Quantity: 2,
+        Items: [
+          {
+            ErrorCode: 404,
+            ResponsePagePath: "/404.html",
+            ResponseCode: "404",
+            ErrorCachingMinTTL: 30,
+          },
+          {
+            ErrorCode: 403,
+            ResponsePagePath: "/404.html",
+            ResponseCode: "404",
+            ErrorCachingMinTTL: 30,
+          },
+        ],
+      },
+      ViewerCertificate: acm
+        ? {
+            CertificateSource: "acm",
+            CertificateArn: cert,
+            MinimumProtocolVersion: "TLSv1.2_2021",
+            Certificate: "",
+          }
+        : {
+            CloudFrontDefaultCertificate: true,
+            CertificateSource: "cloudfront",
+            MinimumProtocolVersion: "TLSv1",
+            Certificate: "",
+          },
+      Aliases: acm
+        ? { Quantity: 2, Items: [alias, "www." + alias] }
+        : { Quantity: 0, Items: [] },
+      Restrictions: { GeoRestriction: { RestrictionType: "none", Quantity: 0 } },
+      WebACLId: "",
+    };
+    require("fs").writeFileSync(out, JSON.stringify(cfg, null, 2));
+  ' "$BUCKET" "$REGION" "$OAC_ID" "$CERT" "$MODO" "$DOMINIO_ALIAS" "$OUT" "$ARN_FUNC"
+  gris "  configuracion escrita en $OUT"
+}
+
 BUCKET="${KB_BUCKET:-kalabhairava-site}"
 DOMAIN="${KB_DOMAIN:-kalabhairava.co}"
 REGION="${KB_REGION:-us-east-1}"
@@ -36,6 +136,8 @@ ZONE_ID="${KB_ZONE_ID:-}"
 SKIP_CDN="${KB_SKIP_CDN:-0}"
 DRY_RUN="${KB_DRY_RUN:-0}"
 ESTADO="$RAIZ/.aws-deploy"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
 
 # Politica cache gestionada de AWS: CachingOptimized
 POLICY_CACHE="658327ea-f89d-4fab-a63d-7e88639e58f6"
@@ -64,8 +166,13 @@ prep() {
     verde "  el bucket ya existe: s3://$BUCKET"
   else
     gris "  creando s3://$BUCKET en $REGION"
-    aws_ s3api create-bucket --bucket "$BUCKET" \
-      --create-bucket-configuration "LocationConstraint=$REGION" >/dev/null
+    # us-east-1 es la region por defecto y no acepta LocationConstraint
+    if [ "$REGION" = "us-east-1" ]; then
+      aws_ s3api create-bucket --bucket "$BUCKET" >/dev/null
+    else
+      aws_ s3api create-bucket --bucket "$BUCKET" \
+        --create-bucket-configuration "LocationConstraint=$REGION" >/dev/null
+    fi
     verde "  bucket creado"
   fi
 
@@ -81,12 +188,12 @@ prep() {
   gris "  versionado activado"
 
   titulo "2. S3 Origin Access Control"
-  OAC_ID="$(aws_ s3api list-origin-access-controls --query \
+  OAC_ID="$(aws_ cloudfront list-origin-access-controls --query \
     "OriginAccessControlList.Items[?OriginAccessControlOriginType=='s3'].Id | [0]" \
     --output text 2>/dev/null || echo "None")"
   if [ "$OAC_ID" = "None" ] || [ -z "$OAC_ID" ]; then
     gris "  creando el OAC"
-    OAC_ID="$(aws_ s3api create-origin-access-control --origin-access-control-configuration \
+    OAC_ID="$(aws_ cloudfront create-origin-access-control --origin-access-control-configuration \
       "Name=kala-bhairava-oac,OriginAccessControlOriginType=s3,SigningBehavior=always,SigningProtocol=sigv4" \
       --query 'OriginAccessControl.Id' --output text)"
     verde "  OAC creado: $OAC_ID"
@@ -138,14 +245,15 @@ prep() {
   DIST_ID="$(cat "$ESTADO.dist" 2>/dev/null || echo "")"
   if [ -z "$DIST_ID" ]; then
     gris "  creando la distribucion"
-    DIST_ID="$(aws_ cloudfront create-distribution --distribution-config \
-      "CallerReference=kala-bhairava-$(date +%s),Comment=Kala Bhairava - biblioteca de relojería,Enabled=true,PriceClass=PriceClass_100,HttpVersion=http2,IsIPV6Enabled=true,Origins={Quantity=1,Items=[{Id=kala-bhairava-s3,DomainName=$BUCKET.s3.$REGION.amazonaws.com,OriginPath='',CustomHeaders={Quantity=0},ConnectionAttempts=3,ConnectionTimeout=10,OriginShield={Enabled=false},S3OriginConfig={OriginAccessIdentity='',OriginReadTimeout=30},OriginAccessControlId=$OAC_ID}]},DefaultCacheBehavior={TargetOriginId=kala-bhairava-s3,ViewerProtocolPolicy=redirect-to-https,AllowedMethods={Quantity=2,Items=[GET,HEAD],CachedMethods={Quantity=2,Items=[GET,HEAD]},Compress=true,CachePolicyId=$POLICY_CACHE,LambdaFunctionAssociations={Quantity=0},FunctionAssociations={Quantity=0}},CustomErrorResponses={Quantity=1,Items=[{ErrorCode=404,ResponsePagePath=/404.html,ResponseCode=404,ErrorCachingMinTTL=30}]},ViewerCertificate={CertificateSource=acm,CertificateArn=$CERT_ARN,MinimumProtocolVersion=TLSv1.2_2021,Certificate=},Aliases={Quantity=2,Items=[$DOMAIN,www.$DOMAIN]},Restrictions={GeoRestriction={RestrictionType=none,Quantity=0}},WebACLId=" \
-      --query 'Distribution.Id' --output text)"
+    ARN_FUNC="$(crear_funcion_indices)"
+    gen_dist_config acm "$TMP/dist.json" "$CERT_ARN" "$DOMAIN" "$ARN_FUNC"
+    DIST_ID="$(aws_ cloudfront create-distribution --distribution-config "file://$TMP/dist.json" --query 'Distribution.Id' --output text)"
     verde "  distribucion creada: $DIST_ID"
   else
     verde "  distribucion existente: $DIST_ID"
   fi
   echo "$DIST_ID" > "$ESTADO.dist"
+  politica_bucket "$DIST_ID"
 
   # La distribucion tarda unos minutos en desplegar
   gris "  esperando a que la distribucion esté desplegada…"
@@ -197,6 +305,144 @@ upsert_dns() {
     "{Changes:[{Action:UPSERT,ResourceRecordSet:{Name:\"$NOMBRE\",Type:$TIPO,$CAMPO:$VALOR_JSON,TTL:$TTL}}]}" >/dev/null
 }
 
+
+# Crea (o reutiliza) la CloudFront Function que resuelve los indices de
+# directorio, y devuelve su ARN.
+crear_funcion_indices() {
+  local NOMBRE="kala-bhairava-index"
+  local ARN
+  ARN="$(aws_ cloudfront list-functions --query "FunctionList.Items[?Name=='$NOMBRE' && FunctionMetadata.Stage=='LIVE'].FunctionMetadata.FunctionARN | [0]" --output text 2>/dev/null || echo None)"
+  if [ "$ARN" = "None" ] || [ -z "$ARN" ]; then
+    gris "  creando la funcion $NOMBRE"
+    # El codigo va en base64 simple: la CLI lo comprime con zlib por su cuenta.
+    # Si se comprime aqui, CloudFront responde 503 en todas las rutas.
+    node -e "require('fs').writeFileSync(process.argv[2], Buffer.from(require('fs').readFileSync('tools/cf-function-index.js')).toString('base64'))" "$TMP/funcion.b64"
+    aws_ cloudfront create-function --name "$NOMBRE" \
+      --function-config "Comment=Resuelve los indices de directorio de Kala Bhairava,Runtime=cloudfront-js-2.0" \
+      --function-code "file://$TMP/funcion.b64" >/dev/null
+    ETAG="$(aws_ cloudfront describe-function --name "$NOMBRE" --stage DEVELOPMENT --query 'ETag' --output text)"
+    aws_ cloudfront publish-function --name "$NOMBRE" --if-match "$ETAG" >/dev/null
+    ARN="$(aws_ cloudfront list-functions --query "FunctionList.Items[?Name=='$NOMBRE' && FunctionMetadata.Stage=='LIVE'].FunctionMetadata.FunctionARN | [0]" --output text)"
+    verde "  funcion creada y publicada: $ARN"
+  else
+    echo "$ARN"
+  fi
+}
+
+# Politica del bucket: permite que CloudFront lea los objetos, y solo desde
+# esta distribucion. Sin esto, S3 responde 403 y CloudFront lo traduce en 403.
+politica_bucket() {
+  local DIST="$1"
+  local CUENTA; CUENTA="$(aws_ sts get-caller-identity --query Account --output text 2>/dev/null || echo "")"
+  if [ -z "$CUENTA" ]; then
+    rojo "  no se pudo obtener la cuenta de AWS"
+    return 1
+  fi
+  gris "  aplicando la politica de lectura para la distribucion $DIST"
+  cat > "$TMP/policy.json" <<JSON
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowCloudFrontServicePrincipalReadOnly",
+      "Effect": "Allow",
+      "Principal": { "Service": "cloudfront.amazonaws.com" },
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::$BUCKET/*",
+      "Condition": {
+        "StringEquals": {
+          "AWS:SourceArn": "arn:aws:cloudfront::$CUENTA:distribution/$DIST"
+        }
+      }
+    }
+  ]
+}
+JSON
+  aws_ s3api put-bucket-policy --bucket "$BUCKET" --policy "file://$TMP/policy.json" >/dev/null
+  verde "  politica aplicada"
+}
+
+# ============================================================
+# Dominio temporal: el de CloudFront, sin comprar dominio
+# ============================================================
+
+temporal() {
+  titulo "1. Bucket S3"
+  if aws_ s3api head-bucket --bucket "$BUCKET" >/dev/null 2>&1; then
+    verde "  el bucket ya existe: s3://$BUCKET"
+  else
+    gris "  creando s3://$BUCKET en $REGION"
+    # us-east-1 es la region por defecto y no acepta LocationConstraint
+    if [ "$REGION" = "us-east-1" ]; then
+      aws_ s3api create-bucket --bucket "$BUCKET" >/dev/null
+    else
+      aws_ s3api create-bucket --bucket "$BUCKET" \
+        --create-bucket-configuration "LocationConstraint=$REGION" >/dev/null
+    fi
+    verde "  bucket creado"
+  fi
+
+  aws_ s3api put-public-access-block --bucket "$BUCKET" \
+    --public-access-block-configuration \
+    "BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true" >/dev/null
+  aws_ s3api put-bucket-versioning --bucket "$BUCKET" \
+    --versioning-configuration Status=Enabled >/dev/null
+  gris "  acceso publico bloqueado y versionado activado"
+
+  titulo "2. S3 Origin Access Control"
+  OAC_ID="$(aws_ cloudfront list-origin-access-controls --query \
+    "OriginAccessControlList.Items[?OriginAccessControlOriginType=='s3'].Id | [0]" \
+    --output text 2>/dev/null || echo "None")"
+  if [ "$OAC_ID" = "None" ] || [ -z "$OAC_ID" ]; then
+    gris "  creando el OAC"
+    OAC_ID="$(aws_ cloudfront create-origin-access-control --origin-access-control-configuration \
+      "Name=kala-bhairava-oac,OriginAccessControlOriginType=s3,SigningBehavior=always,SigningProtocol=sigv4" \
+      --query 'OriginAccessControl.Id' --output text)"
+    verde "  OAC creado: $OAC_ID"
+  else
+    verde "  OAC ya existe: $OAC_ID"
+  fi
+  echo "$OAC_ID" > "$ESTADO.oac"
+
+  titulo "3. Distribucion de CloudFront (dominio temporal)"
+  DIST_ID="$(cat "$ESTADO.dist" 2>/dev/null || echo "")"
+  if [ -z "$DIST_ID" ]; then
+    gris "  creando la distribucion"
+    ARN_FUNC="$(crear_funcion_indices)"
+    gen_dist_config cloudfront "$TMP/dist.json" "" "" "$ARN_FUNC"
+    DIST_ID="$(aws_ cloudfront create-distribution --distribution-config "file://$TMP/dist.json" --query 'Distribution.Id' --output text)"
+    verde "  distribucion creada: $DIST_ID"
+  else
+    verde "  distribucion existente: $DIST_ID"
+  fi
+  echo "$DIST_ID" > "$ESTADO.dist"
+  politica_bucket "$DIST_ID"
+
+  gris "  esperando a que la distribucion esté desplegada…"
+  for i in $(seq 1 40); do
+    ESTADO_DIST="$(aws_ cloudfront get-distribution --id "$DIST_ID" --query 'Distribution.Status' --output text 2>/dev/null || echo InProgress)"
+    if [ "$ESTADO_DIST" = "Deployed" ]; then
+      verde "  desplegada"
+      break
+    fi
+    sleep 15
+  done
+
+  DOMINIO_CF="$(aws_ cloudfront get-distribution --id "$DIST_ID" --query 'Distribution.DomainName' --output text)"
+  echo "$DOMINIO_CF" > "$ESTADO.cfdomain"
+
+  verde ""
+  verde "  Dominio temporal: https://$DOMINIO_CF"
+  gris ""
+  gris "  Este nombre lo genera AWS y funciona ya, con HTTPS. Cuando tengas el"
+  gris "  definitivo, ejecuta 'npm run deploy:prep' con KB_DOMAIN y ese script"
+  gris "  añade el alias, pide el certificado ACM y actualiza el DNS."
+  gris ""
+  gris "  Recuerda reconstruir con el dominio temporal para que el sitemap y"
+  gris "  las URL canonicas apunten aqui:"
+  gris "    NEXT_PUBLIC_SITE_URL=https://$DOMINIO_CF npm run build"
+}
+
 # ============================================================
 # Publicacion
 # ============================================================
@@ -217,7 +463,7 @@ publicar() {
   # Los HTML, XML y TXT no se cachean: tienen que reflejar el build al momento.
   gris "  html, sitemap y robots (sin cache)"
   aws_ s3 sync out/ "s3://$BUCKET/" \
-    --exclude "*" --include "*.html" --include "*.xml" --include "*.txt" \
+    --exclude "*" --include "*.html" --include "*.xml" --include "*.txt" --include "*.json" \
     --cache-control "public, max-age=0, must-revalidate" --delete
 
   # Los recursos con hash en el nombre no cambian nunca: cache infinita.
@@ -263,7 +509,8 @@ publicar() {
 # ============================================================
 
 case "${1:-todo}" in
-  prep)    prep ;;
+  prep)     prep ;;
+  temporal) temporal ;;
   publish) publicar ;;
   todo)    prep; publicar ;;
   *) rojo "Uso: $0 [prep|publish|todo]"; exit 1 ;;
