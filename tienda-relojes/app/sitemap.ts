@@ -16,6 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/glosario/",
     "/nosotros/",
     "/contacto/",
+    "/gracias/",
     "/privacidad/",
     "/terminos/",
   ].map((r) => ({

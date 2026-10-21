@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PageHero } from "@/components/page-hero";
 import { site } from "@/lib/site";
 import { waGeneralLink } from "@/lib/whatsapp";
+import { ContactForm } from "@/components/contact-form";
 
 export const metadata: Metadata = {
   title: "Contacto",
@@ -31,79 +32,7 @@ export default function ContactoPage() {
               WhatsApp y te respondo igual de rápido.
             </p>
 
-            <form
-              className="mt-8 grid gap-5"
-              action="https://formsubmit.co/hola@kalabhairava.co"
-              method="POST"
-            >
-              <input type="hidden" name="_subject" value="Consulta desde la biblioteca" />
-              <input type="hidden" name="_captcha" value="false" />
-
-              <div className="grid gap-5 sm:grid-cols-2">
-                <label className="grid gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brass">
-                    Nombre
-                  </span>
-                  <input
-                    type="text"
-                    name="nombre"
-                    required
-                    placeholder="Tu nombre"
-                    className="border border-brass/20 bg-ink-2 px-4 py-3 text-sm text-bone outline-none transition-colors placeholder:text-muted/50 focus:border-brass/60"
-                  />
-                </label>
-                <label className="grid gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brass">
-                    Correo o telefono
-                  </span>
-                  <input
-                    type="text"
-                    name="contacto"
-                    required
-                    placeholder="+1 347 678 0942"
-                    className="border border-brass/20 bg-ink-2 px-4 py-3 text-sm text-bone outline-none transition-colors placeholder:text-muted/50 focus:border-brass/60"
-                  />
-                </label>
-              </div>
-
-              <label className="grid gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brass">
-                  Referencia o tema
-                </span>
-                <input
-                  type="text"
-                  name="tema"
-                  placeholder="Rolex GMT Master · diferencia con el Seiko GMT"
-                  className="border border-brass/20 bg-ink-2 px-4 py-3 text-sm text-bone outline-none transition-colors placeholder:text-muted/50 focus:border-brass/60"
-                />
-              </label>
-
-              <label className="grid gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brass">
-                  Mensaje
-                </span>
-                <textarea
-                  name="mensaje"
-                  rows={5}
-                  required
-                  placeholder="Que querias saber, o que correccion hay que hacer."
-                  className="resize-y border border-brass/20 bg-ink-2 px-4 py-3 text-sm text-bone outline-none transition-colors placeholder:text-muted/50 focus:border-brass/60"
-                />
-              </label>
-
-              <div className="flex flex-wrap items-center gap-5">
-                <button type="submit" className="btn btn-brass">
-                  Enviar mensaje
-                </button>
-                <p className="text-[11px] leading-relaxed text-muted/90">
-                  Al enviar aceptas nuestra{" "}
-                  <a href="/privacidad/" className="text-brass underline underline-offset-2">
-                    politica de privacidad
-                  </a>
-                  .
-                </p>
-              </div>
-            </form>
+            <ContactForm />
           </div>
 
           <div className="grid content-start gap-px overflow-hidden border border-brass/12 bg-brass/12">
