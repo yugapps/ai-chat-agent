@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "npm run catalogo && npm run check && npm run check:text && node tools/clean.mjs && next build",
+    "build": "npm run catalogo && npm run check && npm run check:text && node tools/clean.mjs && next build && npm run check:links",
     "start": "next start",
     "sync": "node tools/sync-catalog.mjs",
     "fotos": "node tools/mirror-images.mjs",
@@ -15,7 +15,8 @@
     "check:text": "node tools/check-text.mjs",
     "types": "tsc --noEmit",
     "clean": "node tools/clean.mjs",
-    "preview": "npx --yes serve out -l 4321"
+    "preview": "node tools/preview.mjs",
+    "check:links": "node tools/check-links.mjs"
   },
   "dependencies": {
     "next": "16.4.2",

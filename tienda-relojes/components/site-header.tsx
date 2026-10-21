@@ -10,6 +10,7 @@ import { BrandMark } from "./brand-mark";
 const NAV = [
   { href: "/catalogo/", label: "Catalogo" },
   { href: "/casas/", label: "Casas" },
+  { href: "/disenos/", label: "Disenos" },
   { href: "/lineas/", label: "Lineas" },
   { href: "/guia/", label: "Guia" },
   { href: "/glosario/", label: "Glosario" },

@@ -111,7 +111,7 @@ export default function HomePage() {
 
             {/* Segundo diseño de la casa: el GMT de la familia Meridian. */}
             <Link
-              href="/linea/meridian-gmt-40/"
+              href="/disenos/"
               className="group mx-auto mt-8 flex max-w-md items-center gap-5 border border-brass/12 p-4 transition-colors hover:border-brass/40 hover:bg-surface/40"
             >
               <WatchFaceGmt
@@ -122,7 +122,7 @@ export default function HomePage() {
               <div className="min-w-0">
                 <p className="eyebrow text-[9px]">Segundo diseño</p>
                 <h2 className="mt-1.5 font-display text-lg leading-tight text-bone transition-colors group-hover:text-brass">
-                  Meridian GMT 40
+                  El segundo huso
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-muted">
                   Bisel de 24 horas a dos tonos y una cuarta aguja con punta

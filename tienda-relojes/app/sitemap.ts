@@ -11,6 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "",
     "/catalogo/",
     "/casas/",
+    "/disenos/",
     "/lineas/",
     "/guia/",
     "/glosario/",

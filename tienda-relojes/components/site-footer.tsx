@@ -103,6 +103,7 @@ export function SiteFooter() {
             <h3 className="eyebrow mb-5">La biblioteca</h3>
             <ul className="space-y-2.5 text-sm">
               {[
+                ["/disenos/", "Disenos de la casa"],
                 ["/catalogo/", "Indice completo"],
                 ["/guia/", "Guia de relojería"],
                 ["/glosario/", "Glosario"],

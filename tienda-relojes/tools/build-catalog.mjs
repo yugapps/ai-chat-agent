@@ -514,7 +514,39 @@ async function buildLibraryCatalog() {
 
   const catBySlug = new Map((raw.categories ?? []).map((c) => [c.slug, c]));
 
-  const products = (raw.products ?? []).map((p, i) => {
+  /**
+   * Casas conocidas, para recuperar las referencias que el proveedor dejo en
+   * la categoria generica ("All Products"). En esos casos el nombre de la
+   * casa sigue estando en el titulo del producto: "Chopard Quartz Movement
+   * Watch", "BVLGARI Automatic Movement Watch". Sin esto, 43 referencias se
+   * quedaban sin casa y sus enlaces rompian.
+   */
+  const casasConocidas = [
+    // marcas que el proveedor no categorizo pero que aparecen en el titulo
+    "Chopin",
+    "COACH",
+    ...new Set(
+      (raw.categories ?? [])
+        .map((c) => c.house)
+        .filter((h) => h && !["general", "all products"].includes(h.toLowerCase())),
+    ),
+  ].sort((a, b) => b.length - a.length);
+
+  const casaDelTitulo = (titulo) => {
+    const t = String(titulo).toLowerCase();
+    return casasConocidas.find((h) => t.startsWith(h.toLowerCase()));
+  };
+
+  /**
+   * El catalogo del proveedor tambien trae bolsos, zapatillas y accesorios
+   * de moda. Esta biblioteca es de relojería, asi que se descartan: no son
+   * relojes y no aporta nada al indice.
+   */
+  const NO_ES_RELOJ = /\b(bag|bags|shoe|shoes|sneaker|dunk|wallet|scarf|sunglass|handbag)\b/i;
+
+  const products = (raw.products ?? [])
+    .filter((p) => !NO_ES_RELOJ.test(cleanTitle(p.title)))
+    .map((p, i) => {
     const cats = (p.categories ?? []).map((slug) => catBySlug.get(slug)).filter(Boolean);
 
     // La linea es la categoria mas larga; la casa, la mas corta.
@@ -533,15 +565,26 @@ async function buildLibraryCatalog() {
 
     const title = cleanTitle(p.title);
 
+    // Si la categoria no aporta una casa, se busca en el titulo.
+    let casaNombre = house?.house ?? house?.name ?? "General";
+    let lineaNombre = line?.name ?? house?.name ?? "General";
+    if (casaNombre.toLowerCase() === "general") {
+      const delTitulo = casaDelTitulo(title);
+      if (delTitulo) {
+        casaNombre = delTitulo;
+        lineaNombre = delTitulo;
+      }
+    }
+
     return {
       id: `sp-${p.id}`,
       ref: p.ref || `SP-${p.id}`,
       name: title,
       slug: slugify(p.slug) || slugify(p.ref) || `ref-${p.id}`,
-      house: house?.house ?? house?.name ?? "General",
-      houseSlug: slugify(house?.house ?? house?.name ?? "general"),
-      line: line?.name ?? house?.name ?? "General",
-      lineSlug: slugify(line?.name ?? house?.name ?? "general"),
+      house: casaNombre,
+      houseSlug: slugify(casaNombre),
+      line: lineaNombre,
+      lineSlug: slugify(lineaNombre),
       collection: line?.name ?? "",
       movement: parseMovement(p.title, p.options),
       caseSize: parseCaseSize(p.title, p.options),
@@ -573,7 +616,7 @@ async function buildLibraryCatalog() {
       stock: p.inStock ? 10 : 0,
       sourceIndex: i,
     };
-  });
+    });
 
   /* ---- casas ---- */
   // Los slugs del proveedor vienen con caracteres no ASCII en algunos casos
