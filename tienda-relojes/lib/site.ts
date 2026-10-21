@@ -2,7 +2,7 @@
  * Configuracion central de la biblioteca.
  *
  * TODO antes de publicar:
- *  - confirmar el numero de WhatsApp (hoy: +57 347 678 0942)
+ *  - confirmar el numero de WhatsApp (hoy: +1 347 678 0942)
  *  - anadir el dominio real en site.url y en app/sitemap.ts
  *  - completar los datos de la autoria en /contacto y /privacidad
  */
@@ -17,8 +17,8 @@ export const site = {
   locale: "es_CO",
   city: "Bogotá",
   country: "Colombia",
-  phoneDisplay: "+57 347 678 0942",
-  phoneRaw: "573476780942",
+  phoneDisplay: "+1 (347) 678-0942",
+  phoneRaw: "13476780942",
   whatsappDefaultMessage:
     "Hola, estoy consultando la biblioteca de Kala Bhairava y me gustaría resolver una duda sobre una referencia.",
   email: "hola@kalabhairava.co",
@@ -32,7 +32,7 @@ export const company = {
   razonSocial: "Kala Bhairava",
   nit: "NIT por definir",
   domicilio: "Bogotá D.C., Colombia",
-  telefono: "+57 347 678 0942",
+  telefono: "+1 (347) 678-0942",
   email: "hola@kalabhairava.co",
 } as const;
 

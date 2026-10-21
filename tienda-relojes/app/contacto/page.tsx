@@ -60,7 +60,7 @@ export default function ContactoPage() {
                     type="text"
                     name="contacto"
                     required
-                    placeholder="+57 300 000 0000"
+                    placeholder="+1 347 678 0942"
                     className="border border-brass/20 bg-ink-2 px-4 py-3 text-sm text-bone outline-none transition-colors placeholder:text-muted/50 focus:border-brass/60"
                   />
                 </label>
