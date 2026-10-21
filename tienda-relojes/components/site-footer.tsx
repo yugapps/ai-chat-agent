@@ -59,6 +59,7 @@ export function SiteFooter() {
                 <li key={h.slug}>
                   <Link
                     href={`/casa/${h.slug}/`}
+                    prefetch={false}
                     className="text-muted transition-colors hover:text-brass"
                   >
                     {h.name}
@@ -83,6 +84,7 @@ export function SiteFooter() {
                 <li key={l.slug}>
                   <Link
                     href={`/linea/${l.slug}/`}
+                    prefetch={false}
                     className="text-muted transition-colors hover:text-brass"
                   >
                     {l.name}

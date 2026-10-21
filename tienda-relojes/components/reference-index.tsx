@@ -6,10 +6,13 @@ import Link from "next/link";
 /**
  * Indice navegable de referencias.
  *
- * El payload que viaja al navegador es deliberadamente corto: con 1.907
- * fichas, mandar la ficha completa en cada prop seria varios megabytes.
- * Aqui solo viaja lo necesario para filtrar y para pintar la tarjeta; el
- * resto vive en la pagina de cada referencia.
+ * El indice completo (1.907 fichas) se pide como un asset estatico
+ * (`/catalogo.json`) en lugar de venir serializado dentro del HTML. Con el
+ * indice en props, el HTML de esta pagina pesaba mas de 1 MB y ademas Next
+ * precargaba ese mismo HTML desde el menu de todas las demas paginas.
+ *
+ * Como asset aparte, el HTML queda liviano, el indice se cachea una vez y el
+ * filtrado sigue siendo instantaneo en el navegador.
  */
 
 export type IndexItem = {
@@ -41,18 +44,18 @@ const select =
   "w-full appearance-none border border-brass/20 bg-ink-2 px-4 py-3 text-sm text-bone outline-none transition-colors focus:border-brass/60";
 
 export function ReferenceIndex({
-  items,
   houses,
   lines,
   movements,
   sizes,
 }: {
-  items: IndexItem[];
   houses: { name: string; slug: string }[];
   lines: { name: string; slug: string; houseSlug: string }[];
   movements: string[];
   sizes: string[];
 }) {
+  const [items, setItems] = useState<IndexItem[] | null>(null);
+  const [error, setError] = useState(false);
   const [q, setQ] = useState("");
   const [house, setHouse] = useState("todas");
   const [line, setLine] = useState("todas");
@@ -60,6 +63,24 @@ export function ReferenceIndex({
   const [size, setSize] = useState("todos");
   const [sort, setSort] = useState<Sort>("relevancia");
   const [abierto, setAbierto] = useState(false);
+
+  useEffect(() => {
+    let vivo = true;
+    fetch("/catalogo.json")
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((data: IndexItem[]) => {
+        if (vivo) setItems(data);
+      })
+      .catch(() => {
+        if (vivo) setError(true);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, []);
 
   // Escape cierra el panel de filtros.
   useEffect(() => {
@@ -77,6 +98,7 @@ export function ReferenceIndex({
   }, [lines]);
 
   const filtered = useMemo(() => {
+    if (!items) return [];
     const needle = q.trim().toLowerCase();
     const out = items.filter((it) => {
       if (house !== "todas" && it.houseSlug !== house) return false;
@@ -192,8 +214,11 @@ export function ReferenceIndex({
           </button>
 
           <p className="hidden font-mono text-xs text-muted sm:block">
-            {filtered.length.toLocaleString("es-CO")}{" "}
-            {filtered.length === 1 ? "referencia" : "referencias"}
+            {items
+              ? `${filtered.length.toLocaleString("es-CO")} ${
+                  filtered.length === 1 ? "referencia" : "referencias"
+                }`
+              : "Cargando indice…"}
           </p>
 
           {activos > 0 && (
@@ -316,7 +341,37 @@ export function ReferenceIndex({
         )}
       </div>
 
-      {filtered.length === 0 ? (
+      {error ? (
+        <div className="panel px-6 py-20 text-center">
+          <p className="font-display text-2xl text-bone">No pudimos cargar el indice.</p>
+          <p className="mt-3 text-sm text-muted">
+            Recarga la pagina o escribe por WhatsApp: te busco la referencia que
+            necesites.
+          </p>
+          <button
+            type="button"
+            onClick={() => location.reload()}
+            className="btn btn-ghost mt-7 text-[11px]"
+          >
+            Reintentar
+          </button>
+        </div>
+      ) : !items ? (
+        <div
+          aria-hidden="true"
+          className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+        >
+          {Array.from({ length: 12 }).map((_, i) => (
+            <div key={i} className="panel overflow-hidden">
+              <div className="aspect-[4/5] animate-pulse bg-surface-2" />
+              <div className="space-y-2 p-4">
+                <div className="h-2 w-1/3 animate-pulse rounded bg-surface-2" />
+                <div className="h-3 w-4/5 animate-pulse rounded bg-surface-2" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : filtered.length === 0 ? (
         <div className="panel px-6 py-20 text-center">
           <p className="font-display text-2xl text-bone">Nada coincide con esa busqueda.</p>
           <p className="mt-3 text-sm text-muted">
@@ -343,6 +398,7 @@ export function ReferenceIndex({
                 <div className="relative">
                   <Link
                     href={`/referencia/${it.slug}/`}
+                    prefetch={false}
                     className="block aspect-[4/5] overflow-hidden bg-ink-2"
                   >
                     {it.cover ? (
@@ -375,7 +431,8 @@ export function ReferenceIndex({
                     {it.line}
                   </p>
                   <h3 className="font-display text-base leading-tight text-bone">
-                    <Link href={`/referencia/${it.slug}/`} className="hover:text-brass">
+                    <Link href={`/referencia/${it.slug}/`}
+                    prefetch={false} className="hover:text-brass">
                       {it.name}
                     </Link>
                   </h3>

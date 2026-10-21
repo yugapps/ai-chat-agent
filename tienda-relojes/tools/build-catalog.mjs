@@ -21,6 +21,7 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -660,6 +661,43 @@ async function buildLibraryCatalog() {
 
 /* ======================================================================= */
 
+/**
+ * Indice compacto del catalogo.
+ *
+ * Va a `public/catalogo.json` y lo pide el navegador con `fetch`. El motivo
+ * es el tamano: las 1.907 referencias serializadas como props del componente
+ * cliente hacen que el HTML del catalogo pese mas de 1 MB (y que se Repita
+ * dentro del payload RSC, que ademas Next precarga desde el menu de cada
+ * pagina). En un JSON aparte, el HTML queda en 15 KB y el indice se cachea
+ * como un asset estatico.
+ */
+async function writeIndex(catalog) {
+  const items = catalog.products.map((r) => ({
+    id: r.id,
+    ref: r.ref,
+    name: r.name,
+    slug: r.slug,
+    house: r.house,
+    houseSlug: r.houseSlug,
+    line: r.line,
+    lineSlug: r.lineSlug,
+    movement: r.movement,
+    caseSize: r.caseSize,
+    caseMaterial: r.caseMaterial,
+    cover: r.images[0] ?? "",
+    extra: r.images.length,
+  }));
+
+  const path = resolve(ROOT, "public", "catalogo.json");
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, JSON.stringify(items), "utf8");
+
+  const raw = (JSON.stringify(items).length / 1024).toFixed(0);
+  const gz = (gzipSync(JSON.stringify(items)).length / 1024).toFixed(0);
+  console.log(`  indice:    public/catalogo.json (${raw} KB raw, ${gz} KB gzip)`);
+  return items.length;
+}
+
 const useLibrary =
   MODE === "libreria" ||
   (MODE === "auto" && (await exists(SUPPLIER)));
@@ -675,6 +713,8 @@ console.log(`  lineas:    ${catalog.lines.length}`);
 console.log(`  productos: ${catalog.products.length}`);
 console.log(`  con fotos: ${catalog.products.filter((p) => p.images.length).length}`);
 console.log(`  precios:   0 (el schema no tiene campo de precio)`);
+
+await writeIndex(catalog);
 
 async function exists(p) {
   try {

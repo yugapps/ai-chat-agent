@@ -77,6 +77,7 @@ export default async function CasaPage({
                     <Link
                       key={l.slug}
                       href={`/linea/${l.slug}/`}
+                      prefetch={false}
                       className="group grid gap-2 py-5 transition-colors hover:bg-surface/40 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8"
                     >
                       <div>
@@ -100,7 +101,7 @@ export default async function CasaPage({
               <div className="mt-14">
                 <div className="flex items-end justify-between gap-6">
                   <h2 className="font-display text-3xl text-bone">Referencias</h2>
-                  <Link href="/catalogo/" className="btn btn-ghost text-[11px]">
+                  <Link href="/catalogo/" prefetch={false} className="btn btn-ghost text-[11px]">
                     Ir al indice
                   </Link>
                 </div>

@@ -84,12 +84,36 @@ descarta `prices`, `price_html` y `on_sale` antes de escribir, y
 `check-compliance.mjs` falla el build si aparece uno. No hay forma de que un
 precio llegue al sitio.
 
+### El índice se pide como asset, no va en el HTML
+
+Las 1.907 referencias no viajan en el HTML de `/catalogo/`. El generador escribe
+`public/catalogo.json` y el navegador lo pide con `fetch` (con un `<link
+rel="preload">` para que llegue en paralelo).
+
+La razón es el tamaño: con el índice dentro del HTML, esa página pesaba **1,18
+MB** —y Next lo precargaba además desde el menú de todas las demás páginas,
+como payload RSC—. Ahora el HTML pesa **94 KB** y el índice **706 KB**, que se
+cachea como un asset estático y se reutiliza en toda la sesión.
+
+El HTML del catálogo conserva un índice estático de casas y líneas para los
+rastreadores, y las 1.907 fichas individuales siguen prerenderizadas y en el
+sitemap.
+
+### Los `Link` no precargan
+
+En las rejillas de fichas y en el pie de página, `prefetch={false}`. Con 162
+fichas en una página de casa, el prefetch automático descargaba **954 KB de
+payload RSC en segundo plano**. En el menú de navegación sí se precarga, porque
+son seis páginas livianas.
+
 ### Las imágenes
 
-`npm run fotos` baja las fotos del proveedor, las convierte a WebP de 500 px
-(unos 27 KB cada una) y las deja en `public/fotos/`. `data/fotos.json` mapea
-cada URL original a su ruta local. Si una imagen no se pudo descargar, el
-catálogo mantiene la URL remota.
+`npm run fotos` baja las fotos del proveedor, las convierte a WebP de 500 px y
+las deja en `public/fotos/`. `data/fotos.json` mapea cada URL original a su ruta
+local. El script prueba la cadena de variantes de WordPress (`-400x400`,
+`-800x800`, `-768x768`, `-510x510` y el original) hasta que una responde, y
+escribe el archivo de forma atómica para que un build concurrente nunca vea un
+WebP a medias.
 
 `public/fotos/` está en `.gitignore`: se regenera en cada despliegue.
 

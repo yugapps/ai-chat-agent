@@ -28,6 +28,7 @@ export function ReferenceCard({
       <div className="relative">
         <Link
           href={`/referencia/${reference.slug}/`}
+                    prefetch={false}
           className="block aspect-[4/5] overflow-hidden bg-ink-2"
         >
           {cover ? (
@@ -58,7 +59,8 @@ export function ReferenceCard({
       <div className="flex flex-1 flex-col gap-2.5 p-5">
         <p className="text-[11px] uppercase tracking-[0.14em] text-muted">{reference.line}</p>
         <h3 className="font-display text-lg leading-tight text-bone">
-          <Link href={`/referencia/${reference.slug}/`} className="hover:text-brass">
+          <Link href={`/referencia/${reference.slug}/`}
+                    prefetch={false} className="hover:text-brass">
             {reference.name}
           </Link>
         </h3>

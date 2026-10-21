@@ -42,7 +42,7 @@ const arg = (flag, fallback) => {
 };
 
 const LIMITE = Number(arg("--limite", "0")) || Infinity;
-const MAX_POR = Number(arg("--max-por", "4"));
+const MAX_POR = Number(arg("--max-por", "0"));  // 0 = todas
 const CONCURRENCY = Number(arg("--concurrencia", "12"));
 const ANCHO = Number(arg("--ancho", "500"));
 const CALIDAD = Number(arg("--calidad", "72"));
@@ -113,7 +113,7 @@ async function main() {
   for (const p of catalog.products ?? []) {
     let n = 0;
     for (const img of p.images ?? []) {
-      if (n >= MAX_POR) break;
+      if (MAX_POR > 0 && n >= MAX_POR) break;
       if (seen.has(img.src)) continue;
       seen.add(img.src);
       targets.push(img.src);
