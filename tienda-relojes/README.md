@@ -118,7 +118,8 @@ encontró.
 - [ ] Completar los datos legales de `lib/site.ts` (`company`)
 - [ ] Revisar `content/editorial.json` y añadir notas para las casas y líneas
       que aún no tienen ficha
-- [ ] Cambiar el destino del formulario de contacto en `app/contacto/page.tsx`
+- [ ] Confirmar en Formspree que el dominio de publicación está autorizado
+      (ajustes del formulario → dominios)
 - [ ] Revisar el aviso legal de `app/terminos/page.tsx`
 
 ---
