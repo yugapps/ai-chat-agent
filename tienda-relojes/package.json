@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "npm run catalogo && npm run check && npm run check:text && node tools/clean.mjs && next build && npm run check:links",
+    "build": "npm run catalogo && npm run check && npm run check:text && npm run build:static && node tools/clean.mjs && next build && npm run check:links",
     "start": "next start",
     "sync": "node tools/sync-catalog.mjs",
     "fotos": "node tools/mirror-images.mjs",
@@ -16,7 +16,11 @@
     "types": "tsc --noEmit",
     "clean": "node tools/clean.mjs",
     "preview": "node tools/preview.mjs",
-    "check:links": "node tools/check-links.mjs"
+    "check:links": "node tools/check-links.mjs",
+    "build:static": "node tools/build-static.mjs",
+    "deploy:prep": "bash tools/deploy-aws.sh prep",
+    "deploy:publicar": "bash tools/deploy-aws.sh publish",
+    "deploy:todo": "bash tools/deploy-aws.sh todo"
   },
   "dependencies": {
     "next": "16.4.2",

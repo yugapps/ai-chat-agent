@@ -45,13 +45,17 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     type: "website",
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Kala Bhairava — Biblioteca de relojería" }],
     locale: "es_CO",
     url: site.url,
     siteName: site.name,
     title: `${site.name} — Biblioteca de relojería`,
     description: site.description,
   },
-  twitter: { card: "summary_large_image" },
+  twitter: {
+    card: "summary_large_image",
+    images: ["/og.png"],
+  },
   robots: { index: true, follow: true },
   alternates: { canonical: "/" },
 };

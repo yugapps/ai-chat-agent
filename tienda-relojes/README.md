@@ -34,14 +34,19 @@ npm run build         # export estático a out/
 |---|---|
 | `npm run dev` | Servidor de desarrollo |
 | `npm run build` | Catalogo + verificación + export estático a `out/` |
-| `npm run preview` | Sirve `out/` en el puerto 4321 |
+| `npm run preview` | Sirve `out/` en el puerto 4321 (con 404 propio y gzip) |
 | `npm run sync` | Descarga el catálogo del proveedor a `data/supplier-catalog.json` |
 | `npm run fotos` | Espeja las imágenes a `public/fotos/` y genera `data/fotos.json` |
 | `npm run catalogo` | Convierte el catálogo sincronizado al schema del sitio |
 | `npm run check` | Verificación de cumplimiento del catálogo |
 | `npm run check:text` | Verifica que el contenido no tenga texto corrupto |
+| `npm run check:links` | Verifica que ningún enlace interno apunte a una página inexistente |
 | `npm run types` | TypeScript sin emitir |
 | `npm run clean` | Borra `out/` y `.next/` |
+| `npm run deploy:prep` | Crea bucket, OAC, certificado, CloudFront y DNS en AWS |
+| `npm run deploy:publicar` | Sube el build a S3, invalida CloudFront y verifica |
+
+Detalle del despliegue en [DEPLOY.md](./DEPLOY.md).
 
 ---
 
@@ -138,7 +143,8 @@ encontró.
 ## Antes de publicar
 
 - [ ] Confirmar el número de WhatsApp en `lib/site.ts`
-- [ ] Poner el dominio real en `lib/site.ts` (`site.url`) y en `app/sitemap.ts`
+- [ ] Poner el dominio real en `NEXT_PUBLIC_SITE_URL` (lo usan el sitemap,
+      el robots.txt, las URL canónicas y el `og:url` de cada página)
 - [ ] Completar los datos legales de `lib/site.ts` (`company`)
 - [ ] Revisar `content/editorial.json` y añadir notas para las casas y líneas
       que aún no tienen ficha

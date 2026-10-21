@@ -12,8 +12,16 @@ export const site = {
   legalName: "Kala Bhairava",
   tagline: "Biblioteca de relojería",
   description:
-    "Archivo de diseño de relojes: 1.907 referencias indexadas por casa y línea, con movimiento, caja, esfera y qué mirar en cada una. Un catálogo de estudio, sin precios y sin tienda.",
-  url: "https://kalabhairava.co",
+    "Archivo de diseño de relojes: 1.877 referencias indexadas por casa y línea, con movimiento, caja, esfera y qué mirar en cada una. Un catálogo de estudio, sin precios y sin tienda.",
+  /**
+   * Dominio con el que se publica. Se fija por variable de entorno en el
+   * momento del build, para que el mismo proyecto sirva para produccion y
+   * para un entorno de pruebas sin tocar el codigo.
+   */
+  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://kalabhairava.co").replace(
+    /\/$/,
+    "",
+  ),
   locale: "es_CO",
   city: "Bogotá",
   country: "Colombia",

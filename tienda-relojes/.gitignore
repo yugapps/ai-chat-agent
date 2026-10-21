@@ -54,3 +54,6 @@ data/fotos.json
 
 # cache de imagenes en curso
 .cache/
+
+# estado del despliegue en AWS
+.aws-deploy*
