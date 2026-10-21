@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
 /**
@@ -59,6 +59,17 @@ export function ReferenceIndex({
   const [movement, setMovement] = useState("todos");
   const [size, setSize] = useState("todos");
   const [sort, setSort] = useState<Sort>("relevancia");
+  const [abierto, setAbierto] = useState(false);
+
+  // Escape cierra el panel de filtros.
+  useEffect(() => {
+    if (!abierto) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAbierto(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [abierto]);
 
   const lineNames = useMemo(() => {
     const m = new Map(lines.map((l) => [l.slug, l.name]));
@@ -105,9 +116,6 @@ export function ReferenceIndex({
     setSort("relevancia");
   };
 
-  const active =
-    q || house !== "todas" || line !== "todas" || movement !== "todos" || size !== "todos";
-
   const lineOptions = useMemo(
     () =>
       lines
@@ -118,22 +126,34 @@ export function ReferenceIndex({
 
   const limit = 240;
 
+  const activos = [
+    house !== "todas" ? house : null,
+    line !== "todas" ? line : null,
+    movement !== "todos" ? movement : null,
+    size !== "todos" ? size : null,
+  ].filter(Boolean).length + (q.trim() ? 1 : 0);
+
   return (
     <div>
-      <div className="panel sticky top-[105px] z-30 mb-10 p-5 backdrop-blur-md">
-        <div className="grid gap-4 lg:grid-cols-[1.5fr_repeat(4,1fr)_1fr]">
-          <div className="relative">
+      {/*
+        Barra compacta: se queda pegada al encabezado pero ocupa una sola
+        fila, asi no tapa las fichas. Los filtros completos viven en un panel
+        desplegable que solo aparece cuando se pide.
+      */}
+      <div className="sticky top-[105px] z-30 mb-6" data-filtros-barra>
+        <div className="panel flex items-center gap-2 p-2 backdrop-blur-md sm:gap-3 sm:p-2.5">
+          <div className="relative min-w-[110px] flex-1">
             <input
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Buscar modelo, referencia, casa o linea…"
               aria-label="Buscar referencias"
-              className={`${select} pl-10`}
+              className={`${select} py-2 pl-9 sm:pl-10`}
             />
             <svg
               viewBox="0 0 24 24"
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-brass-soft"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brass-soft"
               fill="none"
               stroke="currentColor"
               strokeWidth="1.6"
@@ -144,96 +164,156 @@ export function ReferenceIndex({
             </svg>
           </div>
 
-          <select
-            value={house}
-            onChange={(e) => {
-              setHouse(e.target.value);
-              setLine("todas");
-            }}
-            aria-label="Filtrar por casa"
-            className={select}
+          <button
+            type="button"
+            onClick={() => setAbierto((v) => !v)}
+            aria-expanded={abierto}
+            aria-controls="panel-filtros"
+            className={`btn shrink-0 px-3.5 py-2 text-[11px] sm:px-5 ${
+              abierto ? "btn-brass" : "btn-ghost"
+            }`}
           >
-            <option value="todas">Todas las casas</option>
-            {houses.map((h) => (
-              <option key={h.slug} value={h.slug}>
-                {h.name}
-              </option>
-            ))}
-          </select>
+            <svg
+              viewBox="0 0 24 24"
+              className="h-3.5 w-3.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              aria-hidden="true"
+            >
+              <path d="M3 6h18M6 12h12M10 18h4" />
+            </svg>
+            Filtros
+            {activos > 0 && (
+              <span className="rounded-full bg-vermilion px-1.5 py-0.5 font-mono text-[10px] leading-none text-bone">
+                {activos}
+              </span>
+            )}
+          </button>
 
-          <select
-            value={line}
-            onChange={(e) => setLine(e.target.value)}
-            aria-label="Filtrar por linea"
-            className={select}
-          >
-            <option value="todas">Todas las lineas</option>
-            {lineOptions.map((l) => (
-              <option key={l.slug} value={l.slug}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={movement}
-            onChange={(e) => setMovement(e.target.value)}
-            aria-label="Filtrar por movimiento"
-            className={select}
-          >
-            <option value="todos">Todo movimiento</option>
-            {movements.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={size}
-            onChange={(e) => setSize(e.target.value)}
-            aria-label="Filtrar por tamano de caja"
-            className={select}
-          >
-            <option value="todos">Todo tamano</option>
-            {sizes.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value as Sort)}
-            aria-label="Ordenar"
-            className={select}
-          >
-            {SORTS.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-brass/10 pt-4">
-          <p className="font-mono text-xs text-muted">
+          <p className="hidden font-mono text-xs text-muted sm:block">
             {filtered.length.toLocaleString("es-CO")}{" "}
             {filtered.length === 1 ? "referencia" : "referencias"}
-            {active ? " con filtro" : " en el indice"}
-            {line !== "todas" && lineNames.has(line) ? ` · ${lineNames.get(line)}` : ""}
           </p>
-          {active && (
+
+          {activos > 0 && (
             <button
               type="button"
               onClick={reset}
-              className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brass transition-colors hover:text-bone"
+              className="px-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-brass transition-colors hover:text-bone"
             >
-              Limpiar filtros
+              Limpiar
             </button>
           )}
         </div>
+
+        {/* Panel desplegable: aparece sobre el contenido y se cierra al tocar fuera */}
+        {abierto && (
+          <>
+            <button
+              type="button"
+              aria-label="Cerrar filtros"
+              onClick={() => setAbierto(false)}
+              className="fixed inset-0 z-20 cursor-default"
+              tabIndex={-1}
+            />
+            <div
+              id="panel-filtros"
+              className="panel absolute inset-x-0 top-full z-30 mt-2 p-4 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.9)] sm:p-5"
+            >
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <select
+                  value={house}
+                  onChange={(e) => {
+                    setHouse(e.target.value);
+                    setLine("todas");
+                  }}
+                  aria-label="Filtrar por casa"
+                  className={select}
+                >
+                  <option value="todas">Todas las casas</option>
+                  {houses.map((h) => (
+                    <option key={h.slug} value={h.slug}>
+                      {h.name}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={line}
+                  onChange={(e) => setLine(e.target.value)}
+                  aria-label="Filtrar por linea"
+                  className={select}
+                >
+                  <option value="todas">Todas las lineas</option>
+                  {lineOptions.map((l) => (
+                    <option key={l.slug} value={l.slug}>
+                      {l.name}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={movement}
+                  onChange={(e) => setMovement(e.target.value)}
+                  aria-label="Filtrar por movimiento"
+                  className={select}
+                >
+                  <option value="todos">Todo movimiento</option>
+                  {movements.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={size}
+                  onChange={(e) => setSize(e.target.value)}
+                  aria-label="Filtrar por tamano de caja"
+                  className={select}
+                >
+                  <option value="todos">Todo tamano</option>
+                  {sizes.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value as Sort)}
+                  aria-label="Ordenar"
+                  className={select}
+                >
+                  {SORTS.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+
+                <div className="flex items-center justify-between gap-3 border-t border-brass/10 pt-3 sm:col-span-2 lg:col-span-1 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
+                  <p className="font-mono text-xs text-muted">
+                    {filtered.length.toLocaleString("es-CO")}{" "}
+                    {filtered.length === 1 ? "referencia" : "referencias"}
+                    {line !== "todas" && lineNames.has(line)
+                      ? ` · ${lineNames.get(line)}`
+                      : ""}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setAbierto(false)}
+                    className="btn btn-ghost px-4 py-2 text-[11px]"
+                  >
+                    Ver resultados
+                  </button>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
       {filtered.length === 0 ? (
