@@ -7,6 +7,7 @@ import {
   getTopLines,
 } from "@/lib/catalog";
 import { WatchFace } from "@/components/watch-face";
+import { WatchFaceGmt } from "@/components/watch-face-gmt";
 import { site } from "@/lib/site";
 
 const HERO_COLOR = {
@@ -15,6 +16,14 @@ const HERO_COLOR = {
   hands: "#d4af6a",
   case: "#b9bcc0",
   strap: "#1d2024",
+};
+
+const GMT_COLOR = {
+  name: "Medianoche",
+  dial: "#0f1216",
+  hands: "#e3e9f1",
+  case: "#c3c7cc",
+  strap: "#16202f",
 };
 
 const COMO = [
@@ -91,14 +100,39 @@ export default function HomePage() {
             <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_50%_45%,rgba(212,175,106,0.16),transparent_62%)]" />
             <WatchFace
               color={HERO_COLOR}
-              seed={741}
+              seed={1042}
               animated
               className="mx-auto w-full max-w-[520px] drop-shadow-[0_40px_80px_rgba(0,0,0,0.7)]"
             />
-            <div className="mx-auto mt-2 flex max-w-md items-center justify-between border-t border-brass/12 pt-4 font-mono text-[11px] text-muted">
+            <div className="mx-auto mt-4 flex max-w-md items-center justify-between border-t border-brass/12 pt-4 font-mono text-[11px] text-muted">
               <span>El tiempo tambien se disena</span>
               <span className="text-brass">kala bhairava</span>
             </div>
+
+            {/* Segundo diseño de la casa: el GMT de la familia Meridian. */}
+            <Link
+              href="/linea/meridian-gmt-40/"
+              className="group mx-auto mt-8 flex max-w-md items-center gap-5 border border-brass/12 p-4 transition-colors hover:border-brass/40 hover:bg-surface/40"
+            >
+              <WatchFaceGmt
+                color={GMT_COLOR}
+                seed={1042}
+                className="h-24 w-24 shrink-0 drop-shadow-[0_12px_24px_rgba(0,0,0,0.6)]"
+              />
+              <div className="min-w-0">
+                <p className="eyebrow text-[9px]">Segundo diseño</p>
+                <h2 className="mt-1.5 font-display text-lg leading-tight text-bone transition-colors group-hover:text-brass">
+                  Meridian GMT 40
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-muted">
+                  Bisel de 24 horas a dos tonos y una cuarta aguja con punta
+                  triangular.
+                </p>
+              </div>
+              <span className="ml-auto shrink-0 text-brass transition-transform duration-300 group-hover:translate-x-1.5">
+                →
+              </span>
+            </Link>
           </div>
         </div>
 

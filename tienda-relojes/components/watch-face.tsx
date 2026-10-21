@@ -132,27 +132,36 @@ export function WatchFace({
           );
         })}
 
-        {/* Marca */}
-        <text
-          x="200"
-          y="122"
-          textAnchor="middle"
+        {/* Marca partida en dos lineas: "KALA" encima y "BHAIRAVA" debajo.
+            Cada linea lleva su propio tamano y su propio tracking para que
+            ambas midan lo mismo y el conjunto se lea como un logotipo. */}
+        <g
           fill={color.hands}
-          opacity="0.92"
-          fontSize="17"
-          letterSpacing="3.2"
+          textAnchor="middle"
           fontFamily="var(--font-display), serif"
         >
-          KALA BHAIRAVA
-        </text>
+          <text x="200" y="135" fontSize="21" letterSpacing="5.6" opacity="0.96">
+            KALA
+          </text>
+          <text
+            x="200"
+            y="153"
+            fontSize="11.5"
+            letterSpacing="2.5"
+            opacity="0.7"
+            fontFamily="var(--font-body), sans-serif"
+          >
+            BHAIRAVA
+          </text>
+        </g>
         <text
           x="200"
-          y="288"
+          y="279"
           textAnchor="middle"
           fill={color.hands}
-          opacity="0.6"
-          fontSize="11"
-          letterSpacing="2.4"
+          opacity="0.45"
+          fontSize="9.5"
+          letterSpacing="2.2"
           fontFamily="var(--font-body), sans-serif"
         >
           AUTOMATIC
