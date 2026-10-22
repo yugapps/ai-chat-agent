@@ -22,7 +22,8 @@
     "deploy:publicar": "bash tools/deploy-aws.sh publish",
     "deploy:todo": "bash tools/deploy-aws.sh todo",
     "deploy:temporal": "bash tools/deploy-aws.sh temporal",
-    "prueba:funcion": "node tools/prueba-codigo-funcion.mjs"
+    "prueba:funcion": "node tools/prueba-codigo-funcion.mjs",
+    "check:movil": "node tools/check-movil.mjs"
   },
   "dependencies": {
     "next": "16.4.2",

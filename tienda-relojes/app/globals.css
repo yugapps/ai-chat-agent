@@ -30,9 +30,11 @@
   --ease-sweep: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+
+@layer base {
 :root {
   --tick: rgba(212, 175, 106, 0.16);
-  /* Alto del encabezado. Todo lo que se_pegue debajo lo toma de aqui. */
+  /* Alto del encabezado. Todo lo que se pegue debajo lo toma de aqui. */
   --header-h: 106px;
   color-scheme: dark;
 }
@@ -104,7 +106,9 @@ body::after {
 }
 
 /* ---------- Tipografía ---------- */
+}
 
+@layer components {
 .font-display {
   font-family: var(--font-display);
   font-weight: 400;
@@ -289,6 +293,8 @@ body::after {
   border-color: var(--color-vermilion-soft);
 }
 
+}
+
 /* ---------- Revelados ---------- */
 
 @keyframes kb-rise {
@@ -321,10 +327,13 @@ body::after {
 }
 
 /* Segundero del reloj del hero: gira en tiempo real. */
+
+@layer utilities {
 .kb-seconds {
   transform-origin: 200px 200px;
   animation: kb-sweep 60s linear infinite;
 }
+
 
 .rise {
   animation: kb-rise 0.9s var(--ease-sweep) both;
@@ -346,19 +355,6 @@ body::after {
 .stagger > *:nth-child(7) { animation-delay: 0.47s; }
 .stagger > *:nth-child(8) { animation-delay: 0.54s; }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-/* ---------- Barra de desplazamiento fina ---------- */
-
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -366,3 +362,6 @@ body::after {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+}
+

@@ -34,7 +34,7 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50">
-      <div className="border-b border-brass/10 bg-ink-2/95 backdrop-blur">
+      <div className="relative z-50 border-b border-brass/10 bg-ink-2/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-5 py-2 text-[11px] text-muted lg:px-8">
           <p className="truncate">
             Archivo de diseno de relojería · <span className="text-brass-soft">sin precios, sin tienda</span>
@@ -50,7 +50,7 @@ export function SiteHeader() {
         </div>
       </div>
 
-      <div className="border-b border-brass/12 bg-ink/90 backdrop-blur-md">
+      <div className="relative z-50 border-b border-brass/12 bg-ink/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-6 px-5 py-3 lg:px-8">
           <Link href="/" className="group flex items-center gap-3">
             <BrandMark className="h-9 w-9 shrink-0 text-brass transition-transform duration-500 group-hover:rotate-[24deg]" />
