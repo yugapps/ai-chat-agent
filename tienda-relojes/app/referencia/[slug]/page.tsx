@@ -92,7 +92,7 @@ export default async function ReferenciaPage({
 
       <section className="mx-auto max-w-[1400px] px-5 py-12 lg:px-8 lg:py-16">
         <div className="grid gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
-          <div className="lg:sticky lg:top-[135px] lg:self-start">
+          <div className="lg:sticky lg:top-[calc(var(--header-h)+30px)] lg:self-start">
             <ReferenceDetail reference={reference} />
           </div>
 

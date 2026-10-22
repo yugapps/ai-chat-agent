@@ -51,7 +51,7 @@ export function SiteHeader() {
       </div>
 
       <div className="border-b border-brass/12 bg-ink/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-6 px-5 py-4 lg:px-8">
+        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-6 px-5 py-3 lg:px-8">
           <Link href="/" className="group flex items-center gap-3">
             <BrandMark className="h-9 w-9 shrink-0 text-brass transition-transform duration-500 group-hover:rotate-[24deg]" />
             <span className="flex flex-col leading-none">
@@ -71,7 +71,7 @@ export function SiteHeader() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`relative text-[13px] font-medium tracking-wide transition-colors ${
+                  className={`relative inline-block py-1 text-[13px] font-medium tracking-wide transition-colors ${
                     active ? "text-brass" : "text-bone-dim hover:text-brass"
                   }`}
                 >
@@ -125,7 +125,7 @@ export function SiteHeader() {
       </div>
 
       <div
-        className={`fixed inset-x-0 top-[105px] bottom-0 z-40 overflow-y-auto bg-ink/98 backdrop-blur-xl transition-all duration-400 lg:hidden ${
+        className={`fixed inset-0 z-40 overflow-y-auto bg-ink/98 pt-[calc(var(--header-h)+1rem)] backdrop-blur-xl transition-all duration-400 lg:hidden ${
           open ? "visible opacity-100" : "invisible opacity-0"
         }`}
       >

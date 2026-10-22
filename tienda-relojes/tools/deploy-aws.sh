@@ -460,27 +460,35 @@ publicar() {
 
   titulo "2. Subida a S3"
 
-  # Los HTML, XML y TXT no se cachean: tienen que reflejar el build al momento.
-  gris "  html, sitemap y robots (sin cache)"
-  aws_ s3 sync out/ "s3://$BUCKET/" \
-    --exclude "*" --include "*.html" --include "*.xml" --include "*.txt" --include "*.json" \
-    --cache-control "public, max-age=0, must-revalidate" --delete
+  # ORDEN IMPORTANTE: primero los assets, despues el HTML.
+  # El HTML lleva el hash del CSS y de los scripts en su nombre. Si se sube
+  # el HTML antes que los assets, el sitio queda un rato servido sin estilos,
+  # porque el HTML nuevo apunta a un CSS que todavia no existe en el bucket.
+  # Con este orden, el HTML que se publica siempre tiene sus assets delante.
 
   # Los recursos con hash en el nombre no cambian nunca: cache infinita.
   gris "  _next/static (immutable)"
   aws_ s3 sync out/ "s3://$BUCKET/" \
     --exclude "*" --include "_next/static/*" \
-    --cache-control "public, max-age=31536000, immutable"
+    --cache-control "public, max-age=31536000, immutable" --no-progress
 
   gris "  fotos (immutable)"
   aws_ s3 sync out/ "s3://$BUCKET/" \
     --exclude "*" --include "fotos/*" \
-    --cache-control "public, max-age=31536000, immutable"
+    --cache-control "public, max-age=31536000, immutable" --no-progress
 
-  gris "  og.png e imagen suelta"
+  gris "  imagenes sueltas y video (immutable)"
   aws_ s3 sync out/ "s3://$BUCKET/" \
     --exclude "*" --include "og.png" --include "*.ico" --include "*.svg" \
-    --cache-control "public, max-age=86400"
+    --include "*.mp4" --include "*.webm" --include "*.jpg" \
+    --cache-control "public, max-age=31536000, immutable" --no-progress
+
+  # El HTML, XML, TXT y JSON no se cachean: tienen que reflejar el build al
+  # momento. Este es el ultimo paso a proposito.
+  gris "  html, sitemap, robots e indice (sin cache)"
+  aws_ s3 sync out/ "s3://$BUCKET/" \
+    --exclude "*" --include "*.html" --include "*.xml" --include "*.txt" --include "*.json" \
+    --cache-control "public, max-age=0, must-revalidate" --delete --no-progress
 
   verde "  subida completa"
 

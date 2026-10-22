@@ -162,7 +162,7 @@ export function ReferenceIndex({
         fila, asi no tapa las fichas. Los filtros completos viven en un panel
         desplegable que solo aparece cuando se pide.
       */}
-      <div className="sticky top-[105px] z-30 mb-6" data-filtros-barra>
+      <div className="sticky top-[var(--header-h)] z-30 mb-6" data-filtros-barra>
         <div className="panel flex items-center gap-2 p-2 backdrop-blur-md sm:gap-3 sm:p-2.5">
           <div className="relative min-w-[110px] flex-1">
             <input

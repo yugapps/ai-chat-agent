@@ -32,6 +32,8 @@
 
 :root {
   --tick: rgba(212, 175, 106, 0.16);
+  /* Alto del encabezado. Todo lo que se_pegue debajo lo toma de aqui. */
+  --header-h: 106px;
   color-scheme: dark;
 }
 
