@@ -1,16 +1,22 @@
 /**
- * CloudFront Function: resuelve los indices de directorio.
+ * CloudFront Function: indice de directorio y redireccion de www.
  *
- * S3 no sabe lo que es un directorio. Si pides /catalogo/, busca una clave
- * llamada literalmente "catalogo/" y no la encuentra: 403. El endpoint de
- * website de S3 si lo resuelve, pero obligaria a dejar el bucket publico.
+ * Dos cosas, en el orden de viewer-request:
  *
- * Con esta funcion, CloudFront reescribe antes de pedir el objeto:
+ * 1. Si el host es www.relojes.goodinfluencemarketing.com, responde 301
+ *    hacia el dominio sin www. La redireccion va aqui y no en Route 53
+ *    porque Route 53 no sabe redirigir: solo resuelve nombres.
  *
- *   /catalogo/        -> /catalogo/index.html
- *   /casa/rolex/      -> /casa/rolex/index.html
- *   /fotos/x.webp     -> sin cambios (ya tiene extension)
- *   /sitemap.xml      -> sin cambios
+ * 2. S3 no sabe lo que es un directorio. Si pides /catalogo/, busca una
+ *    clave llamada literalmente "catalogo/" y no la encuentra: 403. El
+ *    endpoint de website de S3 si lo resuelve, pero obligaria a dejar el
+ *    bucket publico. Con esta funcion, CloudFront reescribe la peticion a
+ *    /catalogo/index.html antes de ir al origen.
+ *
+ *    /catalogo/        -> /catalogo/index.html
+ *    /casa/rolex/      -> /casa/rolex/index.html
+ *    /fotos/x.webp     -> sin cambios (ya tiene extension)
+ *    /sitemap.xml      -> sin cambios
  *
  * Runtime: cloudfront-js-2.0
  *
@@ -20,9 +26,25 @@
  */
 function handler(event) {
   var request = event.request;
+  var host = request.headers.host.value;
   var uri = request.uri;
-  var last = uri.charAt(uri.length - 1);
 
+  if (host === "www.relojes.goodinfluencemarketing.com") {
+    return {
+      statusCode: 301,
+      statusDescription: "Moved Permanently",
+      headers: {
+        location: {
+          value: "https://relojes.goodinfluencemarketing.com" + uri,
+        },
+        "cache-control": {
+          value: "max-age=3600",
+        },
+      },
+    };
+  }
+
+  var last = uri.charAt(uri.length - 1);
   if (last === "/") {
     request.uri = uri + "index.html";
   } else if (uri.indexOf(".") === -1) {

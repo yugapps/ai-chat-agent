@@ -17,7 +17,7 @@ Route 53  →  CloudFront  →  S3 (acceso público bloqueado, OAC)
 ## Una sola vez: preparar la infraestructura
 
 ```bash
-export KB_DOMAIN=kalabhairava.co
+export KB_DOMAIN=relojes.goodinfluencemarketing.com
 export KB_BUCKET=kalabhairava-site
 npm run deploy:prep
 ```
@@ -50,7 +50,7 @@ Debe decir `ISSUED`.
 | Variable | Por defecto | Para qué |
 |---|---|---|
 | `KB_BUCKET` | `kalabhairava-site` | Nombre del bucket |
-| `KB_DOMAIN` | `kalabhairava.co` | Dominio |
+| `KB_DOMAIN` | `relojes.goodinfluencemarketing.com` | Dominio |
 | `KB_REGION` | `us-east-1` | Región del bucket |
 | `KB_PROFILE` | `default` | Perfil de AWS |
 | `KB_CERT_ARN` | — | ACMArn existente, si ya lo tienes |
@@ -97,10 +97,10 @@ El script:
 ## Antes de publicar: el dominio
 
 El dominio se fija en el build con `NEXT_PUBLIC_SITE_URL`. Si no lo defines, se
-usa `https://kalabhairava.co`.
+usa `https://relojes.goodinfluencemarketing.com`.
 
 ```bash
-NEXT_PUBLIC_SITE_URL=https://kalabhairava.co npm run build
+NEXT_PUBLIC_SITE_URL=https://relojes.goodinfluencemarketing.com npm run build
 ```
 
 Ese valor se usa en el `sitemap.xml`, en el `robots.txt`, en las URL canónicas
@@ -112,14 +112,14 @@ la distribución de CloudFront (alias) y en los registros de Route 53.
 ## Después de publicar: la lista
 
 - [ ] `aws s3 ls s3://kalabhairava-site --recursive | wc -l` → más de 20.000 objetos
-- [ ] `curl -I https://kalabhairava.co/` → 200
-- [ ] `curl -I https://kalabhairava.co/catalogo/` → 200
-- [ ] `curl -I https://kalabhairava.co/fotos/<una-foto>.webp` → 200 y
+- [ ] `curl -I https://relojes.goodinfluencemarketing.com/` → 200
+- [ ] `curl -I https://relojes.goodinfluencemarketing.com/catalogo/` → 200
+- [ ] `curl -I https://relojes.goodinfluencemarketing.com/fotos/<una-foto>.webp` → 200 y
       `cache-control: public, max-age=31536000, immutable`
-- [ ] `curl -I https://kalabhairava.co/robots.txt` → 200
-- [ ] `https://www.google.com/search?q=site:kalabhairava.co` → indexando
+- [ ] `curl -I https://relojes.goodinfluencemarketing.com/robots.txt` → 200
+- [ ] `https://www.google.com/search?q=site:relojes.goodinfluencemarketing.com` → indexando
 - [ ] Enviar el sitemap en Search Console:
-      `https://kalabhairava.co/sitemap.xml`
+      `https://relojes.goodinfluencemarketing.com/sitemap.xml`
 
 ---
 

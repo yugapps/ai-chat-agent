@@ -17,7 +17,7 @@
 #
 # Variables de entorno (o banderas --VAR=valor):
 #   KB_BUCKET          nombre del bucket          (por defecto: kalabhairava-site)
-#   KB_DOMAIN          dominio                   (por defecto: kalabhairava.co)
+#   KB_DOMAIN          dominio                   (por defecto: relojes.goodinfluencemarketing.com)
 #   KB_REGION          region                    (por defecto: us-east-1)
 #   KB_PROFILE         perfil de AWS             (por defecto: default)
 #   KB_CERT_ARN        ARN del certificado ACM    (si no, prep lo pide)
@@ -106,9 +106,11 @@ gen_dist_config() {
       ViewerCertificate: acm
         ? {
             CertificateSource: "acm",
-            CertificateArn: cert,
+            ACMCertificateArn: cert,
+            SSLSupportMethod: "sni-only",
             MinimumProtocolVersion: "TLSv1.2_2021",
-            Certificate: "",
+            Certificate: cert,
+            CertificateSource: "acm",
           }
         : {
             CloudFrontDefaultCertificate: true,
@@ -128,7 +130,7 @@ gen_dist_config() {
 }
 
 BUCKET="${KB_BUCKET:-kalabhairava-site}"
-DOMAIN="${KB_DOMAIN:-kalabhairava.co}"
+DOMAIN="${KB_DOMAIN:-relojes.goodinfluencemarketing.com}"
 REGION="${KB_REGION:-us-east-1}"
 PROFILE="${KB_PROFILE:-default}"
 CERT_ARN="${KB_CERT_ARN:-}"

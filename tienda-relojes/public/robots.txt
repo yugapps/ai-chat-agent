@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://kalabhairava.co/sitemap.xml
+Sitemap: https://relojes.goodinfluencemarketing.com/sitemap.xml
