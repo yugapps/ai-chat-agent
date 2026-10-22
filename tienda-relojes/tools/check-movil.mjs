@@ -2,22 +2,27 @@
 /**
  * check-movil.mjs
  *
- * Comprueba que las paginas no se salen de la pantalla en un movil de 390 px
- * y que el boton de menu se ve.
+ * Comprueba, en un movil de verdad, que cada pagina:
+ *   - no se sale horizontalmente de la pantalla
+ *   - muestra el boton de menu
  *
- * El problema: el navegador de las pruebas se abre a 806 px, que ya es menor
- * que el corte de las 1024 px, asi que el menu movil si aparece, pero no
- * hay forma de ver el desbordamiento real de 390 px. La solucion es cargar
- * la pagina en un iframe de 390 px: ahi dentro el viewport si es de 390 px
- * y las consultas de medios se evaluan contra ese ancho.
+ * Usa la emulacion de dispositivos de Chrome por el protocolo DevTools:
+ * viewport de 390x844, factor de escala 3, emulacion tactil y movil de
+ * verdad. Asi las consultas de medios se evaluan contra el ancho del
+ * telefono, que es lo que pasa cuando alguien abre la pagina en el.
+ *
+ * Por que no vale con un iframe de 390px: dentro de un iframe la pagina ve
+ * el ancho del iframe, pero el Chrome de escritorio no aplica la meta
+ * viewport, y las capturas con --window-size no siempre ajustan el viewport
+ * de maquetacion. La emulacion si.
  *
  * Uso:
- *   node tools/check-movil.mjs [--url http://localhost:4321] [--chrome /ruta]
- *                                [--capturas] [--todas]
+ *   node tools/check-movil.mjs [--url http://localhost:4321] [--ancho 390]
+ *                               [--chrome /ruta] [--capturas] [--todas]
  */
 
-import { execFileSync } from "node:child_process";
-import { copyFileSync, rmSync, existsSync, mkdirSync } from "node:fs";
+import { spawn, execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync, rmSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 const arg = (flag, fallback = null) => {
@@ -29,10 +34,12 @@ const arg = (flag, fallback = null) => {
 const tiene = (flag) => process.argv.includes(flag);
 
 const URL_BASE = arg("--url", "http://localhost:4321");
+const ANCHO = Number(arg("--ancho", "390"));
+const ALTO = Number(arg("--alto", "844"));
 const CHROME =
   arg("--chrome", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 const CAPTURAS = tiene("--capturas");
-const OUT = resolve(process.cwd(), "out");
+const PUERTO = 9333 + Math.floor(Math.random() * 400);
 
 const PAGINAS = [
   "/",
@@ -52,62 +59,188 @@ const PAGINAS = [
   "/gracias/",
 ];
 
+/* ---------------------------------------------------------------
+   Cliente minimo del protocolo DevTools
+   --------------------------------------------------------------- */
+
+class CDP {
+  constructor(url) {
+    this.ws = new WebSocket(url);
+    this.id = 0;
+    this.pendientes = new Map();
+    this.ready = new Promise((res, rej) => {
+      this.ws.addEventListener("open", () => res());
+      this.ws.addEventListener("error", rej);
+    });
+    this.ws.addEventListener("message", (ev) => {
+      const msg = JSON.parse(ev.data);
+      if (msg.id && this.pendientes.has(msg.id)) {
+        const { res, rej } = this.pendientes.get(msg.id);
+        this.pendientes.delete(msg.id);
+        msg.error ? rej(new Error(msg.error.message)) : res(msg.result);
+      }
+    });
+  }
+
+  send(method, params = {}) {
+    const id = ++this.id;
+    return new Promise((res, rej) => {
+      this.pendientes.set(id, { res, rej });
+      this.ws.send(JSON.stringify({ id, method, params }));
+      setTimeout(() => {
+        if (this.pendientes.has(id)) {
+          this.pendientes.delete(id);
+          rej(new Error("timeout en " + method));
+        }
+      }, 30000);
+    });
+  }
+
+  close() {
+    try {
+      this.ws.close();
+    } catch {
+      /* nada */
+    }
+  }
+}
+
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* ---------------------------------------------------------------
+   Arranque de Chrome
+   --------------------------------------------------------------- */
+
 if (!existsSync(CHROME)) {
   console.error(`  No se encuentra Chrome en ${CHROME}`);
   process.exit(1);
 }
-if (!existsSync(resolve(OUT, "index.html"))) {
-  console.error("  No existe out/. Ejecuta primero: npm run build");
+const perfil = resolve(process.cwd(), ".cache", "chrome-movil");
+mkdirSync(perfil, { recursive: true });
+
+const chrome = spawn(
+  CHROME,
+  [
+    "--headless=new",
+    "--disable-gpu",
+    "--hide-scrollbars",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-extensions",
+    `--user-data-dir=${perfil}`,
+    `--remote-debugging-port=${PUERTO}`,
+    "about:blank",
+  ],
+  { stdio: "ignore" },
+);
+
+process.on("exit", () => {
+  try {
+    chrome.kill();
+  } catch {
+    /* nada */
+  }
+});
+
+let version = null;
+for (let i = 0; i < 40; i++) {
+  try {
+    version = JSON.parse(
+      execFileSync("curl", ["-s", `http://127.0.0.1:${PUERTO}/json/version`], {
+        encoding: "utf8",
+      }),
+    );
+    break;
+  } catch {
+    await esperar(300);
+  }
+}
+if (!version) {
+  console.error("  No se pudo conectar con Chrome");
   process.exit(1);
 }
 
-// El harness tiene que servirse desde el mismo origen que el sitio, si no el
-// navegador no deja leer el iframe desde el script.
-copyFileSync(resolve(process.cwd(), "tools", "movil-test.html"), resolve(OUT, "movil-test.html"));
+const targets = JSON.parse(
+  execFileSync("curl", ["-s", `http://127.0.0.1:${PUERTO}/json/list`], {
+    encoding: "utf8",
+  }),
+);
+const objetivo = targets.find((t) => t.type === "page");
+const cdp = new CDP(objetivo.webSocketDebuggerUrl);
+await cdp.ready;
+
+await cdp.send("Page.enable");
+await cdp.send("Runtime.enable");
+await cdp.send("Emulation.setDeviceMetricsOverride", {
+  width: ANCHO,
+  height: ALTO,
+  deviceScaleFactor: 3,
+  mobile: true,
+  screenWidth: ANCHO,
+  screenHeight: ALTO,
+});
+await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+await cdp.send("Emulation.setUserAgentOverride", {
+  userAgent:
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+});
+
+const MEDIR = `(() => {
+  const w = document.documentElement.clientWidth;
+  const culpables = [];
+  for (const el of document.querySelectorAll('body *')) {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.right > w + 1) {
+      culpables.push(el.tagName + '.' + String(el.className).slice(0, 50) + ' right=' + Math.round(r.right));
+    }
+  }
+  const btn = document.querySelector('header button[aria-label*="men" i]');
+  let menu = { visible: false, left: 0, right: 0 };
+  if (btn) {
+    const r = btn.getBoundingClientRect();
+    menu = { visible: r.width > 0 && r.right <= w + 1, left: Math.round(r.left), right: Math.round(r.right) };
+  }
+  return {
+    viewport: w,
+    scrollWidth: document.documentElement.scrollWidth,
+    overflow: document.documentElement.scrollWidth - w,
+    menu,
+    culpables: culpables.slice(0, 6),
+    titulo: document.title.slice(0, 40)
+  };
+})()`;
+
+let fallos = 0;
+console.log(`\nComprobacion movil a ${ANCHO} px — ${URL_BASE}\n`);
 
 if (CAPTURAS) mkdirSync(resolve(process.cwd(), ".capturas"), { recursive: true });
 
-let fallos = 0;
-
-console.log(`\nComprobacion movil a 390 px — ${URL_BASE}\n`);
-
 for (const pagina of PAGINAS) {
   const url = URL_BASE + pagina;
-  const dest = URL_BASE + "/movil-test.html?url=" + encodeURIComponent(url);
-
-  let salida = "";
+  let m = {};
   try {
-    salida = execFileSync(
-      CHROME,
-      [
-        "--headless=new",
-        "--disable-gpu",
-        "--hide-scrollbars",
-        "--window-size=1000,900",
-        "--virtual-time-budget=9000",
-        "--dump-dom",
-        dest,
-      ],
-      { encoding: "utf8", maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] },
-    );
+    await cdp.send("Page.navigate", { url });
+    await esperar(2200);
+    const r = await cdp.send("Runtime.evaluate", {
+      expression: MEDIR,
+      returnByValue: true,
+    });
+    m = r.result?.value ?? {};
   } catch (e) {
-    salida = e.stdout || "";
+    m = { error: e.message };
   }
 
-  const m = salida.match(/id="datos"[^>]*>([\s\S]*?)<\/pre>/);
-  const texto = m ? m[1].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim() : "";
-
-  const overflow = Number(texto.match(/OVERFLOW: (-?\d+)/)?.[1] ?? "-1");
-  const menuVisible = /boton de menu:.*visible=true/.test(texto);
-  const ok = overflow === 0 && menuVisible;
-
+  const ok = m.overflow === 0 && m.menu?.visible === true;
   if (!ok) fallos += 1;
 
   console.log(
-    `  ${ok ? "OK  " : "FALLA"}  ${pagina.padEnd(38)} overflow=${overflow}px  menu=${menuVisible ? "visible" : "NO VISIBLE"}`,
+    `  ${ok ? "OK   " : "FALLA"}  ${pagina.padEnd(38)} overflow=${m.overflow ?? "?"}px  menu=${
+      m.menu?.visible ? "visible" : "NO VISIBLE"
+    }`,
   );
-  if (!ok && texto) {
-    console.log(`        ${texto.slice(0, 300)}`);
+  if (!ok) {
+    if (m.culpables?.length) m.culpables.forEach((c) => console.log(`          ${c}`));
+    if (m.error) console.log(`          ${m.error}`);
   }
 
   if (CAPTURAS) {
@@ -117,31 +250,25 @@ for (const pagina of PAGINAS) {
       "movil-" + pagina.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") + ".png",
     );
     try {
-      execFileSync(
-        CHROME,
-        [
-          "--headless=new",
-          "--disable-gpu",
-          "--hide-scrollbars",
-          "--window-size=390,844",
-          "--force-device-scale-factor=2",
-          "--virtual-time-budget=9000",
-          `--screenshot=${archivo}`,
-          url,
-        ],
-        { stdio: "ignore" },
-      );
+      const cap = await cdp.send("Page.captureScreenshot", { format: "png" });
+      writeFileSync(archivo, Buffer.from(cap.data, "base64"));
     } catch {
-      /* la captura es un extra, no un requisito */
+      /* la captura es un extra */
     }
   }
 }
 
-rmSync(resolve(OUT, "movil-test.html"), { force: true });
+cdp.close();
+chrome.kill();
+try {
+  rmSync(perfil, { recursive: true, force: true, maxRetries: 3, retryDelay: 300 });
+} catch {
+  // Chrome puede seguir teniendo el perfil abierto: da igual, esta en .cache/
+}
 
 console.log("");
 if (fallos) {
   console.error(`  ${fallos} pagina(s) con problemas en movil\n`);
   process.exit(1);
 }
-console.log("  Todas las paginas caben en 390 px y el menu se ve\n");
+console.log(`  Todas las paginas caben en ${ANCHO} px y el menu se ve\n`);

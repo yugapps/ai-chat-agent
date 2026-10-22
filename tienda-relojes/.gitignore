@@ -57,3 +57,6 @@ data/fotos.json
 
 # estado del despliegue en AWS
 .aws-deploy*
+
+# capturas de la comprobacion movil
+.capturas/

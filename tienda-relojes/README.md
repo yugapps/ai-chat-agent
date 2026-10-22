@@ -41,6 +41,7 @@ npm run build         # export estático a out/
 | `npm run check` | Verificación de cumplimiento del catálogo |
 | `npm run check:text` | Verifica que el contenido no tenga texto corrupto |
 | `npm run check:links` | Verifica que ningún enlace interno apunte a una página inexistente |
+| `npm run check:movil` | Revisa 15 paginas en un movil de 390 px (emulacion real) |
 | `npm run types` | TypeScript sin emitir |
 | `npm run clean` | Borra `out/` y `.next/` |
 | `npm run deploy:prep` | Crea bucket, OAC, certificado, CloudFront y DNS en AWS |
