@@ -6,8 +6,8 @@ import type { ClientConfig, PortalToken } from './types';
  * Passwordless sign-in for the client portal.
  *
  * The client types their email, we email a link, they click it. The point is
- * that a plumber does not have to remember or reset a password, because every
- * reset is a support call for us.
+ * that a local business owner does not have to remember or reset a password,
+ * because every reset is a support call for us.
  *
  * Only the SHA-256 of the token is stored, exactly like the password hash, so a
  * database leak cannot be turned into working sign-in links.

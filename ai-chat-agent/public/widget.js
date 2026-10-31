@@ -2,7 +2,7 @@
  * Good Influence AI - embeddable chat widget
  *
  * Drop into any client site with one line:
- *   <script src="https://your-app.com/widget.js?client=northline-electric"></script>
+ *   <script src="https://your-app.com/widget.js?client=main-street-local"></script>
  *
  * No build step, no dependencies. Styles live in a Shadow DOM so the host
  * site's CSS cannot break the widget and the widget cannot leak into the site.
@@ -58,10 +58,8 @@
   /*
    * Starter questions.
    *
-   * These used to be "Do you cover my area? / How much does a quote cost? / I
-   * need help with my panel". The third one is written for an electrician and
-   * appeared verbatim on a website agency's widget, which looked like the wrong
-   * business had been installed.
+   * These used to reference a specific trade, which looked like the wrong
+   * business had been installed on a client&rsquo;s site.
    *
    * Kept generic on purpose. Every client shares this one widget, so anything
    * specific to a trade is wrong somewhere. Deriving them from the client's own
@@ -90,7 +88,12 @@
     '<button class="gi-launcher" type="button" aria-expanded="false" aria-controls="gi-panel">',
     '  <span class="gi-launcher-pulse" aria-hidden="true"></span>',
     '  <svg class="gi-launcher-icon gi-icon-chat" viewBox="0 0 24 24" aria-hidden="true">',
-    '    <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.9 9.9 0 0 1-3.6-.7L3 21l1.9-5A8.2 8.2 0 0 1 4 11.5a8.4 8.4 0 0 1 9-8.4 8.4 8.4 0 0 1 8 8.4Z"/>',
+    '    <rect x="6" y="3" width="12" height="13" rx="3" ry="3" fill="none" stroke="currentColor" stroke-linejoin="round"/>',
+    '    <circle cx="9" cy="7" r="1" fill="currentColor"/>',
+    '    <circle cx="15" cy="7" r="1" fill="currentColor"/>',
+    '    <path d="M10 13h4" fill="none" stroke="currentColor" stroke-linecap="round"/>',
+    '    <path d="M12 1V4" fill="none" stroke="currentColor" stroke-linecap="round"/>',
+    '    <circle cx="12" cy="2" r="0.7" fill="currentColor"/>',
     '  </svg>',
     '  <svg class="gi-launcher-icon gi-icon-close" viewBox="0 0 24 24" aria-hidden="true">',
     '    <path d="m6 6 12 12M18 6 6 18"/>',

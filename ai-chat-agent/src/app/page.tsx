@@ -213,7 +213,7 @@ function LeadList({ leads }: { leads: Lead[] }) {
       {leads.length === 0 ? (
         <div className="empty">
           <strong>No leads yet</strong>
-          Open the demo site and ask the agent something like &ldquo;My panel keeps tripping, can
+          Open the demo site and ask the agent something like &ldquo;Are you open on Saturdays, can
           someone come out?&rdquo; Then give it a name and phone number.
         </div>
       ) : (

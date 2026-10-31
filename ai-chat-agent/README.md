@@ -2,7 +2,8 @@
 
 A multi-tenant AI chat agent for local-business websites. It answers questions from a
 per-client knowledge base, captures contact details, and emails the owner the moment a lead
-comes in — so a landscaper or plumber can be under a sink and still catch the job.
+comes in — so a dentist, coach, gym, or any local business can be busy with a client and
+still catch the enquiry.
 
 ## What is in milestone 1
 
@@ -70,9 +71,9 @@ Restart `npm run dev` and the chat will work.
 
 On the demo site, open the widget bottom-right and try:
 
-1. `Do you cover Brookfield?` — should answer from the knowledge base.
-2. `How much is a panel upgrade?` — should decline to guess and offer a callback.
-3. `My panel keeps tripping and I think I need a 200A upgrade` — should ask for a name.
+1. `Are you open on Saturdays?` — should answer from the knowledge base.
+2. `How much is a first consultation?` — should decline to guess and offer a callback.
+3. `I need help with my back and I think I need an appointment` — should ask for a name.
 4. Give a name and phone number — the lead is saved, it appears in the dashboard, and the
    status line changes to "Request received".
 
@@ -88,7 +89,7 @@ a new `id`. That `id` is what goes in the embed code.
 Embed on the client's site:
 
 ```html
-<script src="https://your-app.vercel.app/widget.js?client=northline-electric" async></script>
+<script src="https://your-app.vercel.app/widget.js?client=main-street-local" async></script>
 ```
 
 ## Client portal

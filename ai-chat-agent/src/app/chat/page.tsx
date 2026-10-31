@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 const PROBLEMS = [
   {
     title: 'Enquiries that arrive at 9pm go to voicemail',
-    body: 'Someone has a burst pipe at ten at night. They ring, you are under a sink, and the call goes unanswered. By morning they have found someone else. That enquiry cost nothing to win and everything to lose.',
+    body: 'Someone needs help at ten at night. They ring, you are with a client, and the call goes unanswered. By morning they have found someone else. That enquiry cost nothing to win and everything to lose.',
   },
   {
     title: 'You pay for clicks you cannot answer',
@@ -33,7 +33,7 @@ const STEPS = [
   {
     n: '01',
     title: 'You tell it about your business',
-    body: 'Your services, the areas you cover, your hours, how you quote, what to say when someone has a gas leak. You edit this yourself, whenever it changes. No developer, no waiting.',
+    body: 'Your services, the areas you cover, your hours, how you book, what to say when someone needs urgent help. You edit this yourself, whenever it changes. No developer, no waiting.',
   },
   {
     n: '02',
@@ -99,7 +99,7 @@ export default function ChatProductPage() {
       <main className="lp-main">
         {/* ---------------------------------------------------------- hero */}
         <section className="lp-hero">
-          <p className="lp-eyebrow">For trades, clinics and professional services</p>
+          <p className="lp-eyebrow">For dentists, coaches, gyms, and every local business</p>
           <h1>
             The enquiries you lose while you are <em>doing the job</em>
           </h1>
@@ -119,20 +119,18 @@ export default function ChatProductPage() {
             Live in a day. You maintain it yourself. Cancel any month.
           </p>
 
-          <div className="lp-transcript" aria-label="Example conversation">
+            <div className="lp-transcript" aria-label="Example conversation">
             <div className="lp-bubble is-agent">
-              Hi, I can help with that. Is it water coming from the boiler itself or a pipe
-              nearby?
+              Hi, I can help with that. Do you need a first consultation or a follow-up visit?
             </div>
-            <div className="lp-bubble is-user">Pipe under the kitchen sink. It is soaking the floor.</div>
+            <div className="lp-bubble is-user">I have a sore back and I think I need an appointment.</div>
             <div className="lp-bubble is-agent">
-              Shut the stopcock under the sink if you can reach it safely. I will get someone
-              out. Can I take your name and a number to call you on?
+              I can get someone to take a look. Can I take your name and a number to call you on?
             </div>
             <div className="lp-bubble is-user">Sam Okafor, (347) 555-0148.</div>
             <div className="lp-bubble is-agent">
-              That is saved and someone will call you. If it is still spreading, call the office
-              directly on (201) 555-0184 and say it is urgent.
+              That is saved and someone will call you. If it is urgent, call the office directly on
+              (201) 555-0184 and say it is urgent.
             </div>
           </div>
         </section>

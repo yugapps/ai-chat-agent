@@ -83,7 +83,7 @@
     <script>
       // The whole client-side integration is the three lines at the bottom.
       (function () {
-        var client = new URLSearchParams(location.search).get('client') || 'northline-electric';
+        var client = new URLSearchParams(location.search).get('client') || 'main-street-local';
 
         fetch('/api/clients')
           .then(function (r) { return r.json(); })
