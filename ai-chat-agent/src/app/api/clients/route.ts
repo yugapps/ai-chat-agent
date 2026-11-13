@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getStore } from '@/lib/store';
-import type { ClientConfig, ClientInput } from '@/lib/types';
+import type { ClientConfig, ClientInput, ClientPatch, ClientTheme } from '@/lib/types';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -92,6 +92,23 @@ function validate(body: Record<string, unknown>): ValidationResult {
         cancellation: String(policies.cancellation ?? '').trim() || undefined,
       },
       tone: String(body.tone ?? '').trim(),
+      theme: (() => {
+        const raw = body.theme as ClientTheme | undefined;
+        if (!raw) return undefined;
+        return {
+          primary: String(raw.primary ?? '').trim() || undefined,
+          accent: String(raw.accent ?? '').trim() || undefined,
+          bg: String(raw.bg ?? '').trim() || undefined,
+          text: String(raw.text ?? '').trim() || undefined,
+          surface: String(raw.surface ?? '').trim() || undefined,
+          surfaceText: String(raw.surfaceText ?? '').trim() || undefined,
+          border: String(raw.border ?? '').trim() || undefined,
+          agentBg: String(raw.agentBg ?? '').trim() || undefined,
+          focus: String(raw.focus ?? '').trim() || undefined,
+          muted: String(raw.muted ?? '').trim() || undefined,
+          footText: String(raw.footText ?? '').trim() || undefined,
+        };
+      })(),
     },
   };
 }
@@ -122,18 +139,22 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  let body: { id?: string; active?: boolean };
+  let body: { id?: string; active?: boolean; theme?: ClientTheme };
   try {
     body = (await request.json()) as typeof body;
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  if (!body.id || typeof body.active !== 'boolean') {
-    return NextResponse.json({ error: 'id and active are required' }, { status: 400 });
+  if (!body.id) {
+    return NextResponse.json({ error: 'id is required' }, { status: 400 });
   }
 
-  const updated = await getStore().setClientActive(body.id, body.active);
+  const patch: ClientPatch = { id: body.id };
+  if (body.active !== undefined) patch.active = body.active;
+  if (body.theme !== undefined) patch.theme = body.theme;
+
+  const updated = await getStore().updateClient(patch);
   return NextResponse.json({ client: updated ? publicView(updated) : null });
 }
 

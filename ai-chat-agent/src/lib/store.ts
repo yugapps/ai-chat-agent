@@ -1,12 +1,13 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { DEMO_CLIENT } from './demo-clients';
+import { DEMO_CLIENT, FARENIA_TRAVELS } from './demo-clients';
 import { uniqueSlug } from './slug';
 import type {
   ClientConfig,
   ClientInput,
   ClientPatch,
+  ClientTheme,
   Lead,
   PortalToken,
   Prospect,
@@ -77,7 +78,7 @@ const readClientsFile = () => readJson<ClientConfig[] | null>(CLIENTS_FILE, null
 
 async function allDemoClients(): Promise<ClientConfig[]> {
   const saved = await readClientsFile();
-  return saved ?? [DEMO_CLIENT];
+  return saved ?? [DEMO_CLIENT, FARENIA_TRAVELS];
 }
 
 async function saveDemoClients(clients: ClientConfig[]): Promise<void> {
@@ -492,6 +493,7 @@ function rowFromInput(input: Partial<ClientInput>): Record<string, unknown> {
     faqs: input.faqs,
     policies: input.policies,
     tone: input.tone,
+    theme: input.theme,
   };
   for (const key of Object.keys(row)) {
     if (row[key] === undefined) delete row[key];
@@ -516,6 +518,7 @@ function rowToClient(row: Record<string, unknown>): ClientConfig {
     policies: (row.policies as ClientConfig['policies']) ?? {},
     tone: String(row.tone ?? ''),
     active: Boolean(row.active),
+    theme: (row.theme as ClientTheme | undefined),
     portalHash: row.portal_hash ? String(row.portal_hash) : undefined,
     portalEnabled: Boolean(row.portal_enabled),
   };

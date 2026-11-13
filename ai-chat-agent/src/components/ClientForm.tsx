@@ -35,6 +35,19 @@ export default function ClientForm() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [tone, setTone] = useState(INDUSTRY_TONES['home services']);
+  const [theme, setTheme] = useState({
+    primary: '#1d2924',
+    accent: '#d7f25a',
+    bg: '#f7f3ea',
+    text: '#1d2924',
+    surface: '#ffffff',
+    surfaceText: '#3c4d46',
+    border: '#d9d2c4',
+    agentBg: '#eae4d7',
+    focus: '#c4552a',
+    muted: '#6c7d76',
+    footText: '#8b9993',
+  });
   const [serviceArea, setServiceArea] = useState(['']);
   const [hours, setHours] = useState([
     'Monday to Friday, 8:00am to 5:00pm',
@@ -112,6 +125,7 @@ export default function ClientForm() {
           faqs,
           policies,
           tone,
+          theme,
         }),
       });
       const data = await response.json();
@@ -394,6 +408,70 @@ export default function ClientForm() {
               onChange={(e) => setTone(e.target.value)}
             />
             <p className="field-hint">Pre-filled from the industry you picked. Edit freely.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="panel">
+        <div className="panel-head">
+          <h2>4. Widget colours</h2>
+          <span className="mode-note">Optional &mdash; defaults match your agency brand</span>
+        </div>
+        <div className="panel-body">
+          <p className="field-hint">
+            These colours appear on the chat widget the client installs on their site.
+            Leave them as-is to use your agency default, or pick colours that match the
+            client&rsquo;s brand.
+          </p>
+          <div className="theme-grid-compact">
+            <div className="theme-field-compact">
+              <label htmlFor="cf-theme-primary">Primary</label>
+              <input
+                id="cf-theme-primary"
+                type="color"
+                value={theme.primary}
+                onChange={(e) => setTheme((prev) => ({ ...prev, primary: e.target.value }))}
+              />
+              <p className="field-hint" style={{ marginTop: '0.2rem', fontSize: '0.68rem' }}>
+                Launcher, header, visitor bubbles
+              </p>
+            </div>
+            <div className="theme-field-compact">
+              <label htmlFor="cf-theme-accent">Accent</label>
+              <input
+                id="cf-theme-accent"
+                type="color"
+                value={theme.accent}
+                onChange={(e) => setTheme((prev) => ({ ...prev, accent: e.target.value }))}
+              />
+              <p className="field-hint" style={{ marginTop: '0.2rem', fontSize: '0.68rem' }}>
+                Send button, status dot
+              </p>
+            </div>
+            <div className="theme-field-compact">
+              <label htmlFor="cf-theme-bg">Panel background</label>
+              <input
+                id="cf-theme-bg"
+                type="color"
+                value={theme.bg}
+                onChange={(e) => setTheme((prev) => ({ ...prev, bg: e.target.value }))}
+              />
+              <p className="field-hint" style={{ marginTop: '0.2rem', fontSize: '0.68rem' }}>
+                Open panel background
+              </p>
+            </div>
+            <div className="theme-field-compact">
+              <label htmlFor="cf-theme-text">Panel text</label>
+              <input
+                id="cf-theme-text"
+                type="color"
+                value={theme.text}
+                onChange={(e) => setTheme((prev) => ({ ...prev, text: e.target.value }))}
+              />
+              <p className="field-hint" style={{ marginTop: '0.2rem', fontSize: '0.68rem' }}>
+                Text inside the open panel
+              </p>
+            </div>
           </div>
         </div>
       </section>

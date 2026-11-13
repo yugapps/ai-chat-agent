@@ -16,6 +16,31 @@ export type ClientPolicies = {
   cancellation?: string;
 };
 
+export type ClientTheme = {
+  /** Brand dark - launcher, header, user message bubbles */
+  primary?: string;
+  /** Brand light - status dot, send button, pulse animation */
+  accent?: string;
+  /** Panel background */
+  bg?: string;
+  /** Text on panel background */
+  text?: string;
+  /** White surfaces (chip, composer, foot) */
+  surface?: string;
+  /** Text on white surfaces */
+  surfaceText?: string;
+  /** Input/chip borders */
+  border?: string;
+  /** Agent message bubble background */
+  agentBg?: string;
+  /** Focus ring colour */
+  focus?: string;
+  /** Muted dots / secondary text */
+  muted?: string;
+  /** Footer text colour */
+  footText?: string;
+};
+
 export type ClientConfig = {
   id: string;
   name: string;
@@ -30,6 +55,8 @@ export type ClientConfig = {
   policies: ClientPolicies;
   tone: string;
   active: boolean;
+  /** Per-client widget theme colours. Falls back to agency defaults when unset. */
+  theme?: ClientTheme;
   /** SHA-256 of the client portal password. Never the password itself. */
   portalHash?: string;
   /** When false the client cannot sign in to their portal at all. */
@@ -101,6 +128,7 @@ export type ClientInput = {
   faqs: Faq[];
   policies: ClientPolicies;
   tone: string;
+  theme?: ClientTheme;
 };
 
 export type ClientPatch = Partial<ClientInput> & {

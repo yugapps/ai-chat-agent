@@ -4,6 +4,7 @@ import InstallPanel from '@/components/InstallPanel';
 import PortalAccess from '@/components/PortalAccess';
 import DangerZone from '@/components/DangerZone';
 import KnowledgeEditorPanel from '@/components/KnowledgeEditorPanel';
+import ThemeEditorPanel from '@/components/ThemeEditorPanel';
 import TimeAgo from '@/components/TimeAgo';
 import { getStore } from '@/lib/store';
 import type { ClientConfig, Lead } from '@/lib/types';
@@ -160,6 +161,13 @@ export default async function DashboardPage({
                 faqs: activeClient.faqs,
                 policies: activeClient.policies,
                 tone: activeClient.tone,
+              }}
+            />
+            <ThemeEditorPanel
+              client={{
+                id: activeClient.id,
+                name: activeClient.name,
+                theme: activeClient.theme,
               }}
             />
             <LeadList leads={leads} />

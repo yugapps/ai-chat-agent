@@ -81,4 +81,85 @@ export const DEMO_CLIENT: ClientConfig = {
   tone:
     'Warm, plainspoken, and calm. Short sentences. You are talking to a neighbour, not selling a car. Never pressure, never over-promise.',
   active: true,
+  theme: {
+    primary: '#1d2924',
+    accent: '#d7f25a',
+    bg: '#f7f3ea',
+    text: '#1d2924',
+    surface: '#fff',
+    surfaceText: '#3c4d46',
+    border: '#d9d2c4',
+    agentBg: '#eae4d7',
+    focus: '#c4552a',
+    muted: '#6c7d76',
+    footText: '#8b9993',
+  },
+};
+
+export const FARENIA_TRAVELS: ClientConfig = {
+  id: 'farenia-travels',
+  name: 'FareNia Travels',
+  tagline: 'Bespoke luxury travel planning, curated for women.',
+  greeting:
+    'Hi there. I\'m the FareNia Travels assistant. I can help you explore curated destinations, private villas, and premium concierge services. If you\'d like a custom itinerary, I can take your details and have Jessenia call you back.',
+  phone: '',
+  email: 'jessenia@fareniatravels.com',
+  serviceArea: ['Worldwide'],
+  hours: [
+    'Monday to Friday, 9:00am to 6:00pm',
+    'Saturday, 10:00am to 4:00pm',
+    'Sunday, by appointment',
+  ],
+  services: [
+    {
+      name: 'Custom itinerary planning',
+      description: 'Bespoke travel plans built around your interests, pace, and budget.',
+      priceNote: 'Quoted after your free planning session.',
+    },
+    {
+      name: 'Private villa bookings',
+      description: 'Hand-picked villas in Amalfi, Kyoto, Maldives, Marrakech, Santorini, Tulum, and more.',
+      priceNote: 'Pricing varies by destination and dates.',
+    },
+    {
+      name: 'Free planning session',
+      description: 'A 30-minute consultation to discuss where you want to go and how we can get you there.',
+      priceNote: 'Free.',
+    },
+  ],
+  faqs: [
+    {
+      q: 'What destinations do you cover?',
+      a: 'We curate trips to Amalfi, Kyoto, Maldives, Marrakech, Santorini, Tulum, and many more. If you have somewhere else in mind, ask and we will check.',
+    },
+    {
+      q: 'Do you offer free consultations?',
+      a: 'Yes. Book a free 30-minute planning session and we will talk through your trip ideas with no obligation.',
+    },
+    {
+      q: 'Can you book private villas?',
+      a: 'Yes. Private villas are a core part of what we do, from coastal retreats to mountain hideaways.',
+    },
+  ],
+  policies: {
+    payment: 'A deposit is taken at booking. The balance is due before departure. Card payments accepted.',
+    cancellation: 'Cancellation terms vary by supplier. We will outline them clearly before you book.',
+  },
+  tone:
+    'Warm, elegant, and calm. Short sentences. You are speaking with a travel advisor, not a booking engine. Never pressure, never over-promise.',
+  active: true,
+  portalEnabled: false,
+  theme: {
+    primary: '#1a2847',
+    accent: '#c4788a',
+    bg: '#faf6f6',
+    text: '#1a2847',
+    surface: '#ffffff',
+    surfaceText: '#1a2847',
+    border: '#e7dcdc',
+    agentBg: '#eee2e2',
+    focus: '#c4788a',
+    muted: '#6b7280',
+    footText: '#6b7280',
+  },
 };

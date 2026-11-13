@@ -113,7 +113,7 @@ export async function GET(request: Request) {
     {
       messages: thread?.messages ?? [],
       leadCaptured: Boolean(thread?.leadId),
-      client: { name: client.name, greeting: client.greeting, active: client.active },
+      client: { name: client.name, greeting: client.greeting, active: client.active, theme: client.theme },
     },
     { headers: CORS_HEADERS },
   );
