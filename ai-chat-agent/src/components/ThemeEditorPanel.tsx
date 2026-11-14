@@ -149,7 +149,7 @@ export default function ThemeEditorPanel({ client }: { client: ThemeClient }) {
   const save = async () => {
     setState({ kind: 'busy' });
     try {
-      const res = await fetch('/api/clients', {
+      const res = await fetch('/api/clients/theme', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: client.id, theme: values }),
