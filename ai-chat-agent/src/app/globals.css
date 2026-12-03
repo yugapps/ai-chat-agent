@@ -1104,6 +1104,48 @@ details.transcript summary {
   line-height: 1.6;
 }
 
+/* Form endpoint panel */
+.example {
+  margin-top: 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.example summary {
+  padding: 0.85rem 1rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  cursor: pointer;
+  list-style: none;
+}
+
+.example summary::-webkit-details-marker {
+  display: none;
+}
+
+.code {
+  margin: 0;
+  padding: 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  background: var(--ink);
+  color: var(--lime);
+  overflow-x: auto;
+}
+
+.form-note {
+  margin-top: 0.7rem;
+  color: var(--ink-faint);
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
 .snippet-row {
   display: flex;
   align-items: stretch;

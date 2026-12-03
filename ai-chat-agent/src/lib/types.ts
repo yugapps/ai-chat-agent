@@ -110,6 +110,8 @@ export type Lead = {
   serviceNeeded: string;
   urgency: Urgency;
   notes?: string;
+  /** How the lead came in: 'chat' (AI widget) or 'form' (public endpoint). */
+  source?: string;
   transcript: ChatMessage[];
   status: LeadStatus;
   createdAt: string;

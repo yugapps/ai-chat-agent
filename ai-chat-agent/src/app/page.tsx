@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import InstallPanel from '@/components/InstallPanel';
+import FormEndpointPanel from '@/components/FormEndpointPanel';
 import PortalAccess from '@/components/PortalAccess';
 import DangerZone from '@/components/DangerZone';
 import KnowledgeEditorPanel from '@/components/KnowledgeEditorPanel';
@@ -140,6 +141,12 @@ export default async function DashboardPage({
               clientId={activeClient.id}
               clientName={activeClient.name}
               widgetKey={process.env.GIM_WIDGET_KEY}
+            />
+            <FormEndpointPanel
+              appUrl={appUrl}
+              clientId={activeClient.id}
+              clientName={activeClient.name}
+              clientEmail={activeClient.email}
             />
             <DangerZone
               clientId={activeClient.id}

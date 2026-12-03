@@ -139,7 +139,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  let body: { id?: string; active?: boolean; theme?: ClientTheme };
+  let body: { id?: string; active?: boolean; theme?: ClientTheme; email?: string };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -153,6 +153,7 @@ export async function PATCH(request: Request) {
   const patch: ClientPatch = { id: body.id };
   if (body.active !== undefined) patch.active = body.active;
   if (body.theme !== undefined) patch.theme = body.theme;
+  if (body.email !== undefined) patch.email = body.email;
 
   const updated = await getStore().updateClient(patch);
   return NextResponse.json({ client: updated ? publicView(updated) : null });
