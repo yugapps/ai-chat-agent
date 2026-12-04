@@ -36,7 +36,7 @@ async function parseBody(request: Request): Promise<Record<string, string>> {
     const body = (await request.json()) as Record<string, unknown>;
     const result: Record<string, string> = {};
     for (const [key, value] of Object.entries(body)) {
-      result[key] = value ?? '';
+      result[key] = value == null ? '' : String(value);
     }
     return result;
   }
