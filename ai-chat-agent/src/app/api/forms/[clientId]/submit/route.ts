@@ -68,7 +68,24 @@ async function parseBody(request: Request): Promise<Record<string, string>> {
   const formData = await request.formData();
   const result: Record<string, string> = {};
   for (const [key, value] of formData.entries()) {
-    result[key] = String(value);
+    const str = String(value);
+    // If a field value looks like a JSON object, parse it and merge its fields.
+    // Some site builders nest all booking details inside a single "data" field
+    // as a JSON string, e.g. data={ "Reference": "...", "Service": "..." }.
+    if (str.startsWith('{') && str.length > 2) {
+      try {
+        const parsed = JSON.parse(str);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          for (const [pk, pv] of Object.entries(parsed)) {
+            result[pk] = pv == null ? '' : String(pv);
+          }
+          continue;
+        }
+      } catch {
+        // Not valid JSON, keep the raw string.
+      }
+    }
+    result[key] = str;
   }
   return result;
 }
