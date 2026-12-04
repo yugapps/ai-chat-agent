@@ -10,13 +10,10 @@ export const dynamic = 'force-dynamic';
 /**
  * Public form endpoint. One per client.
  *
- * Any website can POST to:
- *   POST https://<app>/api/forms/<clientId>/submit
- *   Content-Type: application/json
- *   { "name": "...", "phone": "...", "email": "...", "message": "..." }
+ * Accepts both JSON (from JavaScript/fetch) and form-encoded data
+ * (from standard HTML <form> submissions).
  *
- * The submission is saved as a lead with source = 'form' and appears in the
- * client's dashboard alongside AI-chat leads.
+ * POST https://<app>/api/forms/<clientId>/submit
  */
 
 const CORS_HEADERS: Record<string, string> = {
@@ -26,38 +23,52 @@ const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Max-Age': '86400',
 };
 
-type FormBody = {
-  name?: string;
-  phone?: string;
-  email?: string;
-  message?: string;
-  /** Honeypot. Must be empty for a real submission. */
-  website?: string;
-};
+const STANDARD_FIELDS = ['name', 'phone', 'email', 'message', 'website'];
 
 export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
 }
 
+async function parseBody(request: Request): Promise<Record<string, string>> {
+  const contentType = request.headers.get('content-type') ?? '';
+
+  if (contentType.includes('application/json')) {
+    const body = (await request.json()) as Record<string, unknown>;
+    const result: Record<string, string> = {};
+    for (const [key, value] of Object.entries(body)) {
+      result[key] = value ?? '';
+    }
+    return result;
+  }
+
+  // Form-encoded (standard HTML form submission)
+  const formData = await request.formData();
+  const result: Record<string, string> = {};
+  for (const [key, value] of formData.entries()) {
+    result[key] = String(value);
+  }
+  return result;
+}
+
 export async function POST(request: Request, { params }: { params: Promise<{ clientId: string }> }) {
   const { clientId } = await params;
 
-  let body: FormBody;
+  let body: Record<string, string>;
   try {
-    body = (await request.json()) as FormBody;
+    body = await parseBody(request);
   } catch {
-    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400, headers: CORS_HEADERS });
+    return NextResponse.json({ error: 'Invalid body' }, { status: 400, headers: CORS_HEADERS });
   }
 
   // Honeypot: if the hidden website field is filled, it's a bot. Silently accept.
-  if (body.website && String(body.website).trim().length > 0) {
+  if (body.website && body.website.trim().length > 0) {
     return NextResponse.json({ ok: true }, { headers: CORS_HEADERS });
   }
 
-  const name = String(body.name ?? '').trim();
-  const phone = String(body.phone ?? '').trim() || undefined;
-  const email = String(body.email ?? '').trim() || undefined;
-  const message = String(body.message ?? '').trim();
+  const name = body.name?.trim() ?? '';
+  const phone = body.phone?.trim() || undefined;
+  const email = body.email?.trim() || undefined;
+  const message = body.message?.trim() ?? '';
 
   if (!name) {
     return NextResponse.json(
@@ -91,6 +102,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ cli
     );
   }
 
+  // Gather all non-standard fields into notes so nothing is lost.
+  const extraFields = Object.entries(body)
+    .filter(([key]) => !STANDARD_FIELDS.includes(key))
+    .filter(([, value]) => value !== undefined && value !== null && value.trim() !== '')
+    .map(([key, value]) => `${key}: ${value}`)
+    .join('\n');
+
+  const notesParts: string[] = [];
+  if (message) notesParts.push(`Message: ${message}`);
+  if (extraFields) notesParts.push(`Additional details:\n${extraFields}`);
+  const notes = notesParts.join('\n\n') || undefined;
+
   const lead: Lead = {
     id: `lead_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
     clientId: client.id,
@@ -100,7 +123,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ cli
     email,
     serviceNeeded: message || 'Website form submission',
     urgency: 'soon',
-    notes: message ? undefined : 'Submitted via public form endpoint (no message).',
+    notes,
     source: 'form',
     transcript: [],
     status: 'new',
