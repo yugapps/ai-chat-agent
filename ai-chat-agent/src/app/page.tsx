@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import InstallPanel from '@/components/InstallPanel';
@@ -100,7 +101,10 @@ export default async function DashboardPage({
 
       <main className="main">
         {activeClient ? (
-          <>
+          // Keyed so every panel remounts with fresh state when you switch clients;
+          // without it the theme editor kept the last client's colours and Save
+          // copied them onto the next one.
+          <Fragment key={activeClient.id}>
             <header className="topbar">
               <div>
                 <h1>{activeClient.name}</h1>
@@ -178,7 +182,7 @@ export default async function DashboardPage({
               }}
             />
             <LeadList leads={leads} />
-          </>
+          </Fragment>
         ) : (
           <div className="empty">
             <strong>No clients yet</strong>
