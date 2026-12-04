@@ -102,6 +102,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ cli
     );
   }
 
+  // Duplicate check: same name + phone submitted within the last 60 minutes
+  const sixtyMinutesAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const existingLeads = await store.getLeads(clientId);
+  const isDuplicate = existingLeads.some((l) => {
+    if (l.name !== name || l.phone !== phone) return false;
+    return new Date(l.createdAt) > new Date(sixtyMinutesAgo);
+  });
+  if (isDuplicate) {
+    return NextResponse.json(
+      { error: 'Duplicate submission. This lead was already recorded recently.' },
+      { status: 409, headers: CORS_HEADERS },
+    );
+  }
+
   // Gather all non-standard fields into notes so nothing is lost.
   const extraFields = Object.entries(body)
     .filter(([key]) => !STANDARD_FIELDS.includes(key))
