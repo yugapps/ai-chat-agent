@@ -8,6 +8,7 @@ import DangerZone from '@/components/DangerZone';
 import KnowledgeEditorPanel from '@/components/KnowledgeEditorPanel';
 import ThemeEditorPanel from '@/components/ThemeEditorPanel';
 import TimeAgo from '@/components/TimeAgo';
+import DeleteLeadButton from '@/components/DeleteLeadButton';
 import { getStore } from '@/lib/store';
 import type { ClientConfig, Lead } from '@/lib/types';
 
@@ -279,6 +280,7 @@ function LeadList({ leads }: { leads: Lead[] }) {
                       {m.content}
                     </div>
                   ))}
+                  <DeleteLeadButton id={lead.id} name={lead.name} />
                 </div>
               </details>
             </div>
