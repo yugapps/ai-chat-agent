@@ -3,6 +3,7 @@ import { getStore } from '@/lib/store';
 import { sendLeadNotification } from '@/lib/email';
 import { clientKey, rateLimit } from '@/lib/rate-limit';
 import type { Lead } from '@/lib/types';
+import { flattenFormFields } from '@/lib/form-body';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,9 +14,8 @@ export const dynamic = 'force-dynamic';
  * Accepts both JSON (from JavaScript/fetch) and form-encoded data
  * (from standard HTML <form> submissions).
  *
- * If the JSON body has a nested "data" object (some site builders send
- * booking details that way), its fields are promoted to the top level so
- * phone, email, address, etc. are captured correctly.
+ * Nested objects (e.g. a "data" field, as an object or a JSON string) have
+ * their fields promoted to the top level — see flattenFormFields.
  *
  * POST https://<app>/api/forms/<clientId>/submit
  */
@@ -33,61 +33,13 @@ export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
 }
 
-function flattenJsonBody(raw: Record<string, unknown>): Record<string, string> {
-  const result: Record<string, string> = {};
-
-  // If there's a nested "data" object, promote its fields to the top level.
-  const data = raw.data;
-  const source = data && typeof data === 'object' && !Array.isArray(data)
-    ? (data as Record<string, unknown>)
-    : raw;
-
-  for (const [key, value] of Object.entries(source)) {
-    result[key] = value == null ? '' : String(value);
-  }
-
-  // Also include any top-level fields that aren't inside "data".
-  for (const [key, value] of Object.entries(raw)) {
-    if (key !== 'data' && !(key in result)) {
-      result[key] = value == null ? '' : String(value);
-    }
-  }
-
-  return result;
-}
-
 async function parseBody(request: Request): Promise<Record<string, string>> {
   const contentType = request.headers.get('content-type') ?? '';
-
   if (contentType.includes('application/json')) {
-    const body = (await request.json()) as Record<string, unknown>;
-    return flattenJsonBody(body);
+    return flattenFormFields((await request.json()) as Record<string, unknown>);
   }
-
   // Form-encoded (standard HTML form submission)
-  const formData = await request.formData();
-  const result: Record<string, string> = {};
-  for (const [key, value] of formData.entries()) {
-    const str = String(value);
-    // If a field value looks like a JSON object, parse it and merge its fields.
-    // Some site builders nest all booking details inside a single "data" field
-    // as a JSON string, e.g. data={ "Reference": "...", "Service": "..." }.
-    if (str.startsWith('{') && str.length > 2) {
-      try {
-        const parsed = JSON.parse(str);
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          for (const [pk, pv] of Object.entries(parsed)) {
-            result[pk] = pv == null ? '' : String(pv);
-          }
-          continue;
-        }
-      } catch {
-        // Not valid JSON, keep the raw string.
-      }
-    }
-    result[key] = str;
-  }
-  return result;
+  return flattenFormFields(Object.fromEntries((await request.formData()).entries()));
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ clientId: string }> }) {

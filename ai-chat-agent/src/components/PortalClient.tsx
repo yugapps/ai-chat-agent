@@ -426,8 +426,11 @@ function PortalDashboard({
                         </span>
                       </div>
                       <details className="transcript">
-                        <summary>View conversation</summary>
+                        <summary>{lead.source === 'form' ? 'View details' : 'View conversation'}</summary>
                         <div style={{ paddingTop: '0.5rem' }}>
+                          {lead.notes && (
+                            <div className="bubble bubble-agent" style={{ whiteSpace: 'pre-wrap' }}>{lead.notes}</div>
+                          )}
                           {lead.transcript.map((m, i) => (
                             <div key={i} className={`bubble ${m.role === 'user' ? 'bubble-user' : 'bubble-agent'}`}>
                               <b>{m.role === 'user' ? 'Visitor' : 'Assistant'}</b>
