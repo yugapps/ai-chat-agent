@@ -376,17 +376,17 @@
 
   function applyTheme(theme) {
     if (!theme || typeof theme !== 'object') return;
-    if (theme.primary) shadow.style.setProperty('--gi-primary', theme.primary);
-    if (theme.accent) shadow.style.setProperty('--gi-accent', theme.accent);
-    if (theme.bg) shadow.style.setProperty('--gi-bg', theme.bg);
-    if (theme.text) shadow.style.setProperty('--gi-text', theme.text);
-    if (theme.surface) shadow.style.setProperty('--gi-surface', theme.surface);
-    if (theme.surfaceText) shadow.style.setProperty('--gi-surfaceText', theme.surfaceText);
-    if (theme.border) shadow.style.setProperty('--gi-border', theme.border);
-    if (theme.agentBg) shadow.style.setProperty('--gi-agentBg', theme.agentBg);
-    if (theme.focus) shadow.style.setProperty('--gi-focus', theme.focus);
-    if (theme.muted) shadow.style.setProperty('--gi-muted', theme.muted);
-    if (theme.footText) shadow.style.setProperty('--gi-footText', theme.footText);
+    if (theme.primary) host.style.setProperty('--gi-primary', theme.primary);
+    if (theme.accent) host.style.setProperty('--gi-accent', theme.accent);
+    if (theme.bg) host.style.setProperty('--gi-bg', theme.bg);
+    if (theme.text) host.style.setProperty('--gi-text', theme.text);
+    if (theme.surface) host.style.setProperty('--gi-surface', theme.surface);
+    if (theme.surfaceText) host.style.setProperty('--gi-surfaceText', theme.surfaceText);
+    if (theme.border) host.style.setProperty('--gi-border', theme.border);
+    if (theme.agentBg) host.style.setProperty('--gi-agentBg', theme.agentBg);
+    if (theme.focus) host.style.setProperty('--gi-focus', theme.focus);
+    if (theme.muted) host.style.setProperty('--gi-muted', theme.muted);
+    if (theme.footText) host.style.setProperty('--gi-footText', theme.footText);
   }
 
   form.addEventListener('submit', function (event) {
