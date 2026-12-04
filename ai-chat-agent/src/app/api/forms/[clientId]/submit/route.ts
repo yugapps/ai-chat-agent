@@ -13,6 +13,10 @@ export const dynamic = 'force-dynamic';
  * Accepts both JSON (from JavaScript/fetch) and form-encoded data
  * (from standard HTML <form> submissions).
  *
+ * If the JSON body has a nested "data" object (some site builders send
+ * booking details that way), its fields are promoted to the top level so
+ * phone, email, address, etc. are captured correctly.
+ *
  * POST https://<app>/api/forms/<clientId>/submit
  */
 
@@ -23,10 +27,33 @@ const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Max-Age': '86400',
 };
 
-const STANDARD_FIELDS = ['name', 'phone', 'email', 'message', 'website'];
+const STANDARD_FIELDS = ['name', 'fullName', 'phone', 'email', 'message', 'website', 'data'];
 
 export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+}
+
+function flattenJsonBody(raw: Record<string, unknown>): Record<string, string> {
+  const result: Record<string, string> = {};
+
+  // If there's a nested "data" object, promote its fields to the top level.
+  const data = raw.data;
+  const source = data && typeof data === 'object' && !Array.isArray(data)
+    ? (data as Record<string, unknown>)
+    : raw;
+
+  for (const [key, value] of Object.entries(source)) {
+    result[key] = value == null ? '' : String(value);
+  }
+
+  // Also include any top-level fields that aren't inside "data".
+  for (const [key, value] of Object.entries(raw)) {
+    if (key !== 'data' && !(key in result)) {
+      result[key] = value == null ? '' : String(value);
+    }
+  }
+
+  return result;
 }
 
 async function parseBody(request: Request): Promise<Record<string, string>> {
@@ -34,11 +61,7 @@ async function parseBody(request: Request): Promise<Record<string, string>> {
 
   if (contentType.includes('application/json')) {
     const body = (await request.json()) as Record<string, unknown>;
-    const result: Record<string, string> = {};
-    for (const [key, value] of Object.entries(body)) {
-      result[key] = value == null ? '' : String(value);
-    }
-    return result;
+    return flattenJsonBody(body);
   }
 
   // Form-encoded (standard HTML form submission)
@@ -65,7 +88,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ cli
     return NextResponse.json({ ok: true }, { headers: CORS_HEADERS });
   }
 
-  const name = body.name?.trim() ?? '';
+  // Accept either "name" or "fullName" as the visitor's name.
+  const name = (body.name ?? body.fullName ?? '').trim();
   const phone = body.phone?.trim() || undefined;
   const email = body.email?.trim() || undefined;
   const message = body.message?.trim() ?? '';
