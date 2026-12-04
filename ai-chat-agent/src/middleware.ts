@@ -69,6 +69,6 @@ export const config = {
      * The prospects endpoint carries its own defences: a honeypot field, a rate
      * limit per IP, and a length cap on every field.
      */
-    '/((?!_next/static|_next/image|favicon.ico|api/chat|api/health|api/console-login|api/portal|api/prospects|chat|console-login|c/|widget.js).*)',
+    '/((?!_next/static|_next/image|favicon.ico|api/chat|api/health|api/console-login|api/portal|api/prospects|api/forms|chat|console-login|c/|widget.js).*)',
   ],
 };
