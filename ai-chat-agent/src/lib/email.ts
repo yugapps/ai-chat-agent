@@ -26,6 +26,13 @@ export async function sendLeadNotification(lead: Lead, client: ClientConfig): Pr
 
   const resend = new Resend(apiKey);
   const from = process.env.LEADS_FROM_EMAIL || 'leads@goodinfluence.com';
+  // Emails to the client open their own portal; agency copies open the console on this client.
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  const toClient = Boolean(client.email?.trim()) && client.portalEnabled;
+  const openUrl = toClient
+    ? `${appUrl}/c/${encodeURIComponent(client.id)}`
+    : `${appUrl}/?client=${encodeURIComponent(client.id)}`;
+  const openLabel = toClient ? 'Open your leads' : 'Open dashboard';
   const transcriptHtml = lead.transcript
     .map(
       (m) =>
@@ -52,10 +59,10 @@ export async function sendLeadNotification(lead: Lead, client: ClientConfig): Pr
           ${lead.notes ? `<tr><td style="padding:8px 0;border-top:1px solid #e3ded3;color:#6b7a74">Notes</td><td style="padding:8px 0;border-top:1px solid #e3ded3">${escapeHtml(lead.notes)}</td></tr>` : ''}
         </table>
 
-        <h2 style="font-size:15px;margin:0 0 10px">Conversation</h2>
-        <div style="background:#f6f2e9;border-radius:10px;padding:16px;font-size:14px;line-height:1.6">${transcriptHtml}</div>
+        ${transcriptHtml ? `<h2 style="font-size:15px;margin:0 0 10px">Conversation</h2>
+        <div style="background:#f6f2e9;border-radius:10px;padding:16px;font-size:14px;line-height:1.6">${transcriptHtml}</div>` : ''}
 
-        <p style="margin-top:28px"><a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}" style="display:inline-block;background:#1d2924;color:#f6f2e9;padding:12px 18px;border-radius:6px;text-decoration:none;font-weight:700">Open dashboard</a></p>
+        <p style="margin-top:28px"><a href="${openUrl}" style="display:inline-block;background:#1d2924;color:#f6f2e9;padding:12px 18px;border-radius:6px;text-decoration:none;font-weight:700">${openLabel}</a></p>
       </div>
     `,
   });
