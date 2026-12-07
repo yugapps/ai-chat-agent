@@ -64,6 +64,22 @@ export default function FormEndpointPanel({ appUrl, clientId, clientName, client
     }
   };
 
+  const [testStatus, setTestStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const sendTest = async () => {
+    setTestStatus({ ok: true, text: 'Sending...' });
+    try {
+      const res = await fetch('/api/clients/test-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: clientId }),
+      });
+      const data = await res.json();
+      setTestStatus(res.ok ? { ok: true, text: `Test email sent to ${data.to}. Check the inbox and spam folder.` } : { ok: false, text: data.error ?? 'Send failed.' });
+    } catch {
+      setTestStatus({ ok: false, text: 'Could not reach the server.' });
+    }
+  };
+
   const isLocal =
     appUrl.includes('localhost') || appUrl.includes('127.0.0.1') || appUrl.startsWith('/');
 
@@ -101,7 +117,6 @@ export default function FormEndpointPanel({ appUrl, clientId, clientName, client
             <input
               id="fe-email"
               type="email"
-              required
               value={notificationEmail}
               onChange={(e) => setNotificationEmail(e.target.value)}
               autoComplete="email"
@@ -119,6 +134,14 @@ export default function FormEndpointPanel({ appUrl, clientId, clientName, client
           >
             {saving ? 'Saving...' : 'Save email'}
           </button>
+          <button className="btn" type="button" onClick={sendTest} disabled={testStatus?.text === 'Sending...'} style={{ marginLeft: '0.5rem' }}>
+            Send test email
+          </button>
+          {testStatus && testStatus.text !== 'Sending...' && (
+            <p className={testStatus.ok ? 'callout callout-success' : 'callout callout-warn'} style={{ marginTop: '0.6rem', fontSize: '0.76rem' }} role="status">
+              {testStatus.text}
+            </p>
+          )}
           {saveStatus === 'ok' && (
             <p className="callout callout-success" style={{ marginTop: '0.6rem', fontSize: '0.76rem' }}>
               Email saved. Form notifications will go here.

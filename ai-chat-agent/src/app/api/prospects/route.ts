@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { notifyProspect } from '@/lib/email';
 import { clientKey, rateLimit } from '@/lib/rate-limit';
 import { getStore } from '@/lib/store';
@@ -145,7 +145,9 @@ export async function POST(request: Request) {
 
   // Only send the notification when the row landed, otherwise they get it twice.
   if (process.env.RESEND_API_KEY) {
-    notifyProspect(prospect).catch((err) => console.error('[prospects] notification failed', err));
+    after(() =>
+      notifyProspect(prospect).catch((err) => console.error('[prospects] notification failed', err)),
+    );
   }
 
   return NextResponse.json({ ok: true });

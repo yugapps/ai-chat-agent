@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { getStore } from '@/lib/store';
 import { sendLeadNotification } from '@/lib/email';
 import { clientKey, rateLimit } from '@/lib/rate-limit';
@@ -147,9 +147,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ cli
     );
   }
 
-  // Best-effort email notification. Never break the visitor flow.
-  sendLeadNotification(lead, client).catch((err) =>
-    console.error('[forms] lead email failed', err),
+  // Best-effort email notification. after() keeps the function alive until it
+  // finishes; a bare promise can be cut off once the response is sent.
+  after(() =>
+    sendLeadNotification(lead, client).catch((err) => console.error('[forms] lead email failed', err)),
   );
 
   return NextResponse.json(

@@ -12,15 +12,16 @@ const URGENCY_LABEL: Record<Lead['urgency'], string> = {
  * so failure here must never break the visitor-facing flow: the route handler
  * treats email as best-effort and still returns a successful chat response.
  */
-export async function sendLeadNotification(lead: Lead, client: ClientConfig): Promise<void> {
+export async function sendLeadNotification(lead: Lead, client: ClientConfig): Promise<string | undefined> {
   const apiKey = process.env.RESEND_API_KEY;
-  const to = process.env.LEADS_TO_EMAIL || client.email;
+  // The client's own notification email wins; LEADS_TO_EMAIL is the agency fallback.
+  const to = client.email?.trim() || process.env.LEADS_TO_EMAIL;
 
-  if (!apiKey) {
+  if (!apiKey || !to) {
     console.info(
-      `[lead:${lead.id}] ${lead.urgency.toUpperCase()} ${lead.name} (${lead.phone ?? lead.email}) - ${lead.serviceNeeded}`,
+      `[lead:${lead.id}] not emailed (${!apiKey ? 'no RESEND_API_KEY' : 'no recipient'}): ${lead.urgency.toUpperCase()} ${lead.name} (${lead.phone ?? lead.email}) - ${lead.serviceNeeded}`,
     );
-    return;
+    return undefined;
   }
 
   const resend = new Resend(apiKey);
@@ -32,7 +33,9 @@ export async function sendLeadNotification(lead: Lead, client: ClientConfig): Pr
     )
     .join('');
 
-  await resend.emails.send({
+  // Resend reports failures (unverified sender domain, bad address) in the
+  // result instead of throwing, so surface them or they vanish silently.
+  const { error } = await resend.emails.send({
     from,
     to,
     subject: `${URGENCY_LABEL[lead.urgency]} | ${lead.name} | ${client.name}`,
@@ -56,6 +59,8 @@ export async function sendLeadNotification(lead: Lead, client: ClientConfig): Pr
       </div>
     `,
   });
+  if (error) throw new Error(`Resend: ${error.message}`);
+  return to;
 }
 
 /**
@@ -79,7 +84,7 @@ export async function notifyProspect(prospect: Prospect): Promise<void> {
   const resend = new Resend(apiKey);
   const from = process.env.LEADS_FROM_EMAIL || 'leads@goodinfluence.com';
 
-  await resend.emails.send({
+  const { error } = await resend.emails.send({
     from,
     to,
     subject: `Website enquiry | ${prospect.name}${prospect.business ? ` | ${prospect.business}` : ''}`,
@@ -99,6 +104,7 @@ export async function notifyProspect(prospect: Prospect): Promise<void> {
       </div>
     `,
   });
+  if (error) throw new Error(`Resend: ${error.message}`);
 }
 
 function escapeHtml(value: string): string {

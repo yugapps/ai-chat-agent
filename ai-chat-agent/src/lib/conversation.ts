@@ -1,3 +1,4 @@
+import { after } from 'next/server';
 import type Anthropic from '@anthropic-ai/sdk';
 import { CAPTURE_LEAD_TOOL, anthropic, buildSystemPrompt, selectModel } from './agent';
 import { sendLeadNotification } from './email';
@@ -101,8 +102,12 @@ export async function runAgent({
 
       // Best effort. If email fails the lead is still stored and visible in the
       // dashboard, so never let this throw into the visitor flow.
-      sendLeadNotification(lead, client).catch((err) =>
-        console.error('[agent] lead email failed', err),
+      // after() keeps the serverless function alive until the email is sent.
+      const capturedLead = lead;
+      after(() =>
+        sendLeadNotification(capturedLead, client).catch((err) =>
+          console.error('[agent] lead email failed', err),
+        ),
       );
 
       leadCaptured = true;
